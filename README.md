@@ -10,7 +10,7 @@ LinkTracker — Telegram-бот, который отслеживает изме�
 app:
   telegram:
     token: ${TELEGRAM_TOKEN}
-````
+```
 
 ### 1) Укажите TELEGRAM_TOKEN
 
