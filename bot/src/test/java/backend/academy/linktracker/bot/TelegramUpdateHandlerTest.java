@@ -4,7 +4,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import backend.academy.linktracker.bot.properties.BotProperties;
+import backend.academy.linktracker.bot.command.Command;
+import backend.academy.linktracker.bot.command.HelpCommand;
+import backend.academy.linktracker.bot.command.StartCommand;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
@@ -16,22 +18,13 @@ public class TelegramUpdateHandlerTest {
 
     MessageSender messageSender;
     TelegramUpdateHandler telegramUpdateHandler;
-    BotProperties botProperties;
-    BotProperties.Messages messages;
 
     @BeforeEach
     void setUp() {
         messageSender = mock(MessageSender.class);
-        botProperties = mock(BotProperties.class);
-        telegramUpdateHandler = new TelegramUpdateHandler(messageSender, botProperties);
-        messages = mock(BotProperties.Messages.class);
+        List<Command> commands = List.of(new HelpCommand(), new StartCommand());
 
-        when(botProperties.getMessages()).thenReturn(messages);
-        when(messages.getStart())
-                .thenReturn("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
-        when(messages.getHelp()).thenReturn("Список команд");
-        when(messages.getUnknown())
-                .thenReturn("Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+        telegramUpdateHandler = new TelegramUpdateHandler(messageSender, commands);
     }
 
     @Test

@@ -12,15 +12,3 @@ app:
     update-listener-sleep: 1s
     debug: false
 
-bot:
-  commands:
-    - command: "/start"
-      description: "Запустить бота"
-    - command: "/help"
-      description: "Показать список команд"
-  messages:
-    start: "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды."
-    help: "Список команд"
-    unknown: "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд."
-
-logging.file.name: bot.log

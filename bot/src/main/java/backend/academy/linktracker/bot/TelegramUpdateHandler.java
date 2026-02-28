@@ -1,6 +1,6 @@
 package backend.academy.linktracker.bot;
 
-import backend.academy.linktracker.bot.properties.BotProperties;
+import backend.academy.linktracker.bot.command.Command;
 import com.pengrad.telegrambot.model.Update;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -13,30 +13,41 @@ import org.springframework.stereotype.Component;
 public class TelegramUpdateHandler {
 
     private final MessageSender messageSender;
-    private final BotProperties botProperties;
+    private final List<Command> commandList;
 
     public void processUpdate(List<Update> updateList) {
         for (Update update : updateList) {
+
             if ((update.message() == null) || (update.message().text() == null)) continue;
 
-            log.info("event=update_received id={}", update.updateId());
-            long chatId = update.message().chat().id();
+            log.atInfo()
+                    .setMessage("Получено обновление.")
+                    .addKeyValue("event", "update_received")
+                    .addKeyValue("id", update.updateId())
+                    .log();
 
-            switch (update.message().text()) {
-                case "/help" -> {
-                    messageSender.sendAnswer(chatId, botProperties.getMessages().getHelp());
-                }
-                case "/start" -> {
-                    messageSender.sendAnswer(chatId, botProperties.getMessages().getStart());
-                }
-                default -> {
-                    messageSender.sendAnswer(chatId, botProperties.getMessages().getUnknown());
-                }
-            }
-            log.info(
-                    "event=command_processed chat_id={}, text={}",
-                    chatId,
-                    update.message().text());
+            long chatId = update.message().chat().id();
+            Command command = foundCommand(update.message().text());
+
+            if (command != null) messageSender.sendAnswer(chatId, command.getMessage());
+            else
+                messageSender.sendAnswer(
+                        chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+
+            log.atInfo()
+                    .setMessage("Обновление обработано.")
+                    .addKeyValue("event", "command_processed")
+                    .addKeyValue("chat_id", chatId)
+                    .addKeyValue("text", update.message().text())
+                    .log();
         }
+    }
+
+    private Command foundCommand(String text) {
+        for (Command command : commandList) {
+            if (text.equals(command.getCommand())) return command;
+        }
+
+        return null;
     }
 }
