@@ -51,4 +51,6 @@ build/
 
 ### Mac OS ###
 .DS_Store
-!/bot.log
+
+### Logs ###
+*.log
