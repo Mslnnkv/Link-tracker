@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot;
 
+import backend.academy.linktracker.bot.handlers.TelegramUpdateHandler;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.UpdatesListener;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +18,7 @@ public class UpdateListener {
     public void listenToUpdates() {
         bot.setUpdatesListener(
                 updates -> {
-                    telegramUpdateHandler.processUpdate(updates);
+                    telegramUpdateHandler.processAllUpdates(updates);
 
                     return UpdatesListener.CONFIRMED_UPDATES_ALL;
                 },

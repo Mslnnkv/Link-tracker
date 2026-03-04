@@ -7,6 +7,8 @@ import static org.mockito.Mockito.when;
 import backend.academy.linktracker.bot.command.Command;
 import backend.academy.linktracker.bot.command.HelpCommand;
 import backend.academy.linktracker.bot.command.StartCommand;
+import backend.academy.linktracker.bot.handlers.DialogueService;
+import backend.academy.linktracker.bot.handlers.TelegramUpdateHandler;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
@@ -18,19 +20,21 @@ public class TelegramUpdateHandlerTest {
 
     MessageSender messageSender;
     TelegramUpdateHandler telegramUpdateHandler;
+    DialogueService dialogueService;
 
     @BeforeEach
     void setUp() {
         messageSender = mock(MessageSender.class);
+        dialogueService = mock(DialogueService.class);
         List<Command> commands = List.of(new HelpCommand(), new StartCommand());
 
-        telegramUpdateHandler = new TelegramUpdateHandler(messageSender, commands);
+        telegramUpdateHandler = new TelegramUpdateHandler(messageSender, commands, dialogueService);
     }
 
     @Test
     void startCommandTest() {
         Update update = mockUpdate(1L, "/start");
-        telegramUpdateHandler.processUpdate(List.of(update));
+        telegramUpdateHandler.processAllUpdates(List.of(update));
 
         verify(messageSender)
                 .sendAnswer(1L, "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
@@ -39,7 +43,7 @@ public class TelegramUpdateHandlerTest {
     @Test
     void helpCommandTest() {
         Update update = mockUpdate(2L, "/help");
-        telegramUpdateHandler.processUpdate(List.of(update));
+        telegramUpdateHandler.processAllUpdates(List.of(update));
 
         verify(messageSender).sendAnswer(2L, "Список команд");
     }
@@ -47,7 +51,7 @@ public class TelegramUpdateHandlerTest {
     @Test
     void unknownCommandTest() {
         Update update = mockUpdate(3L, "/aaaaa");
-        telegramUpdateHandler.processUpdate(List.of(update));
+        telegramUpdateHandler.processAllUpdates(List.of(update));
 
         verify(messageSender)
                 .sendAnswer(3L, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
