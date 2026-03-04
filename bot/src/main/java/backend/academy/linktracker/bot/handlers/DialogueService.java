@@ -7,6 +7,7 @@ import static backend.academy.linktracker.bot.handlers.State.WAITING_COMMAND;
 
 import backend.academy.linktracker.bot.MessageSender;
 import backend.academy.linktracker.bot.command.Command;
+import backend.academy.linktracker.bot.command.Unknown;
 import com.pengrad.telegrambot.model.Update;
 import java.util.Arrays;
 import java.util.List;
@@ -19,6 +20,7 @@ public class DialogueService {
     private final ChatsState chatsState;
     private final List<Command> commandList;
     private final MessageSender messageSender;
+    Unknown unknown = new Unknown();
 
     public void processUpdate(Update update) {
 
@@ -31,54 +33,44 @@ public class DialogueService {
             if (command != null) {
                 processBotCommand(command, chatId, state);
             } else {
-                messageSender.sendAnswer(
-                        chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+                messageSender.sendAnswer(chatId, unknown.getMessage());
             }
-        }
-        else
-            processNotCommand(message, chatId, state);
+        } else processNotCommand(message, chatId, state);
     }
 
     private void processNotCommand(String message, Long chatId, State state) {
 
-        switch(state)
-        {
+        switch (state) {
             case WAITING_COMMAND -> {
-                messageSender.sendAnswer(
-                    chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+                messageSender.sendAnswer(chatId, unknown.getMessage());
             }
             case TRACK_WAITING_LINK -> {
-                if (isLink(message))
-                {
-                    //TODO отправить в скраппер - если он отвечает что уже есть - вывести соо. Иначе напистаь что добавлено
+                if (isLink(message)) {
+                    // TODO отправить в скраппер - если он отвечает что уже есть - вывести соо. Иначе напистаь что
+                    // добавлено
                     chatsState.setState(chatId, TRACK_WAITING_TAG);
-                    messageSender.sendAnswer(
-                        chatId, "Ссылка получена. Введите теги.");
-                    //TODO мб по умолчанию вешат тег all
-                    //TODO составить черновик
-                }
-                else {
-                    messageSender.sendAnswer(
-                        chatId, "Ссылка не поддерживается. Введите корректрную ссылку.");
+                    messageSender.sendAnswer(chatId, "Ссылка получена. Введите теги.");
+                    // TODO мб по умолчанию вешат тег all
+                    // TODO составить черновик
+                } else {
+                    messageSender.sendAnswer(chatId, "Ссылка не поддерживается. Введите корректрную ссылку.");
                 }
             }
             case TRACK_WAITING_TAG -> {
                 List<String> tags = getTags(message);
                 //  а надо теги валидировать??
-                //TODO отправить теги в черновик
+                // TODO отправить теги в черновик
             }
             case UNTRACK_WAITING_LINK -> {
-                if (isLink(message)){
-                    //проверить есть ли она в скраппере
-                    //если есть - соо что удалена
-                    //если нет - и так нет, посмотрите list
-                }
-                else{
+                if (isLink(message)) {
+                    // проверить есть ли она в скраппере
+                    // если есть - соо что удалена
+                    // если нет - и так нет, посмотрите list
+                } else {
                     messageSender.sendAnswer(
-                        chatId, "Ссылка не поддерживается. Введите корректрную ссылку. Используйте /list для просмотра отслеживаемых ссылок.");
-
+                            chatId,
+                            "Ссылка не поддерживается. Введите корректрную ссылку. Используйте /list для просмотра отслеживаемых ссылок.");
                 }
-
             }
         }
     }
@@ -86,15 +78,14 @@ public class DialogueService {
     private List<String> getTags(String message) {
         String[] tagsArray = message.split(",");
         return Arrays.stream(tagsArray)
-            .map(String::toLowerCase)
-            .map(String::trim)
-            .filter(tag -> (!tag.isEmpty()))
-            .toList();
-
+                .map(String::toLowerCase)
+                .map(String::trim)
+                .filter(tag -> (!tag.isEmpty()))
+                .toList();
     }
 
     private boolean isLink(String message) {
-        //ЗАГЛУШКА
+        // ЗАГЛУШКА
         return true;
     }
 
@@ -105,20 +96,19 @@ public class DialogueService {
         if (command.getCommand().equals("/cancel")) {
             chatsState.setState(chatId, WAITING_COMMAND);
             messageSender.sendAnswer(chatId, command.getMessage());
-            //TODO дописать сбрасывание черновика
+            // TODO дописать сбрасывание черновика
             return;
         }
 
         switch (state) {
             case TRACK_WAITING_LINK, TRACK_WAITING_TAG, UNTRACK_WAITING_LINK -> {
                 chatsState.setState(chatId, WAITING_COMMAND);
-                //TODO дописать сбрасывание черновика
+                // TODO дописать сбрасывание черновика
                 switch (command.getCommand()) {
-                    case ("/start"), ("/help") ->
-                        {
-                            chatsState.setState(chatId, WAITING_COMMAND);
-                            messageSender.sendAnswer(chatId, command.getMessage());
-                        }
+                    case ("/start"), ("/help") -> {
+                        chatsState.setState(chatId, WAITING_COMMAND);
+                        messageSender.sendAnswer(chatId, command.getMessage());
+                    }
                     case "/track" -> {
                         chatsState.setState(chatId, TRACK_WAITING_LINK);
                         messageSender.sendAnswer(chatId, command.getMessage());
@@ -127,19 +117,16 @@ public class DialogueService {
                         chatsState.setState(chatId, UNTRACK_WAITING_LINK);
                         messageSender.sendAnswer(chatId, command.getMessage());
                     }
-                    case "/list"->
-                    {
+                    case "/list" -> {
                         chatsState.setState(chatId, WAITING_COMMAND);
                         messageSender.sendAnswer(chatId, command.getMessage());
                         messageSender.sendAnswer(chatId, "СПИСОК ССЫЛОК ПОЛУЧАТЬ");
                     }
-
                 }
             }
             case WAITING_COMMAND -> {
                 switch (command.getCommand()) {
-                    case ("/start"), ("/help") ->
-                        messageSender.sendAnswer(chatId, command.getMessage());
+                    case ("/start"), ("/help") -> messageSender.sendAnswer(chatId, command.getMessage());
                     case "/track" -> {
                         chatsState.setState(chatId, TRACK_WAITING_LINK);
                         messageSender.sendAnswer(chatId, command.getMessage());
@@ -148,15 +135,14 @@ public class DialogueService {
                         chatsState.setState(chatId, UNTRACK_WAITING_LINK);
                         messageSender.sendAnswer(chatId, command.getMessage());
                     }
-                    case "/list"->
-                    {
+                    case "/list" -> {
                         chatsState.setState(chatId, WAITING_COMMAND);
                         messageSender.sendAnswer(chatId, command.getMessage());
                         messageSender.sendAnswer(chatId, "СПИСОК ССЫЛОК ПОЛУЧАТЬ");
                     }
                     default -> {
                         messageSender.sendAnswer(
-                            chatId, "Команда не поддерживается. Используйте /help для списка команд");
+                                chatId, "Команда не поддерживается. Используйте /help для списка команд");
                     }
                 }
             }
@@ -164,7 +150,7 @@ public class DialogueService {
     }
 
     private Command foundCommand(String text) {
-        String myCommand = text.split(" ")[0]; //для list
+        String myCommand = text.split(" ")[0]; // для list
         for (Command command : commandList) {
             if (myCommand.equals(command.getCommand())) return command;
         }

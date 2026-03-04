@@ -30,14 +30,14 @@ public class TelegramUpdateHandler {
 
             dialogueService.processUpdate(update);
             /*long chatId = update.message().chat().id();
-            // запустить обработчик обновления, отдельный сервис с машиной состояний
-            Command command = foundCommand(update.message().text());
+                        // запустить обработчик обновления, отдельный сервис с машиной состояний
+                        Command command = foundCommand(update.message().text());
 
-            if (command != null) messageSender.sendAnswer(chatId, command.getMessage());
-            else
-                messageSender.sendAnswer(
-                        chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
-*/
+                        if (command != null) messageSender.sendAnswer(chatId, command.getMessage());
+                        else
+                            messageSender.sendAnswer(
+                                    chatId, "Неизвестная команда. Воспользуйтесь /help, чтобы посмотреть список доступных команд.");
+            */
             log.atInfo()
                     .setMessage("Обновление обработано.")
                     .addKeyValue("event", "command_processed")
@@ -46,5 +46,4 @@ public class TelegramUpdateHandler {
                     .log();
         }
     }
-
 }
