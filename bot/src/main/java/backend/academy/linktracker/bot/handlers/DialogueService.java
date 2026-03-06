@@ -8,11 +8,21 @@ import static backend.academy.linktracker.bot.handlers.State.WAITING_COMMAND;
 import backend.academy.linktracker.bot.MessageSender;
 import backend.academy.linktracker.bot.command.Command;
 import backend.academy.linktracker.bot.command.Unknown;
+import backend.academy.linktracker.bot.draft.DraftStore;
+import backend.academy.linktracker.bot.draft.LinkDraft;
+import backend.academy.linktracker.bot.scrapperClient.AddLinkResult;
+import backend.academy.linktracker.bot.scrapperClient.HttpScrapperClient;
+import backend.academy.linktracker.bot.scrapperClient.LinkWithTags;
+import backend.academy.linktracker.bot.scrapperClient.RemoveLinkResult;
+import backend.academy.linktracker.bot.scrapperClient.ScrapperClient;
 import com.pengrad.telegrambot.model.Update;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import javax.annotation.Nullable;
 
 @Component
 @RequiredArgsConstructor
@@ -20,6 +30,8 @@ public class DialogueService {
     private final ChatsState chatsState;
     private final List<Command> commandList;
     private final MessageSender messageSender;
+    private final ScrapperClient scrapperClient;
+    private final DraftStore draftStore;
     Unknown unknown = new Unknown();
 
     public void processUpdate(Update update) {
@@ -31,11 +43,21 @@ public class DialogueService {
         if (message.startsWith("/")) {
             Command command = foundCommand(message);
             if (command != null) {
-                processBotCommand(command, chatId, state);
+                Optional<String> tag = foundTag(message);
+                processBotCommand(command, chatId, state, tag);
+                //processBotCommand(command, chatId, state, message);
             } else {
                 messageSender.sendAnswer(chatId, unknown.getMessage());
             }
         } else processNotCommand(message, chatId, state);
+    }
+
+    private Optional<String> foundTag(String text) {
+        String[] commandAndTag = text.split(" ");
+        if (commandAndTag.length == 1)
+            return Optional.empty();
+        else
+            return Optional.of(commandAndTag[1]);
     }
 
     private void processNotCommand(String message, Long chatId, State state) {
@@ -46,26 +68,51 @@ public class DialogueService {
             }
             case TRACK_WAITING_LINK -> {
                 if (isLink(message)) {
-                    // TODO отправить в скраппер - если он отвечает что уже есть - вывести соо. Иначе напистаь что
-                    // добавлено
-                    chatsState.setState(chatId, TRACK_WAITING_TAG);
-                    messageSender.sendAnswer(chatId, "Ссылка получена. Введите теги.");
-                    // TODO мб по умолчанию вешат тег all
-                    // TODO составить черновик
+                    if (isTracked(chatId, message))
+                    {
+                        chatsState.setState(chatId, TRACK_WAITING_LINK);
+                        messageSender.sendAnswer(chatId, "Ссылка уже отслеживается. Введите новую ссылку.");
+                    } else {
+                        chatsState.setState(chatId, TRACK_WAITING_TAG);
+                        messageSender.sendAnswer(chatId, "Ссылка получена. Введите теги.");
+                        LinkDraft linkDraft = new LinkDraft();
+                        linkDraft.setLink(message);
+                        draftStore.putDraft(chatId, linkDraft);
+                    }
                 } else {
                     messageSender.sendAnswer(chatId, "Ссылка не поддерживается. Введите корректрную ссылку.");
                 }
             }
             case TRACK_WAITING_TAG -> {
                 List<String> tags = getTags(message);
-                //  а надо теги валидировать??
-                // TODO отправить теги в черновик
+                LinkDraft linkDraft = draftStore.getLinkDraft(chatId);
+                linkDraft.setTags(tags);
+                draftStore.putDraft(chatId, linkDraft);
+                AddLinkResult addLinkResult = scrapperClient.addLink(chatId, draftStore.getLinkDraft(chatId).getLink(), tags);
+                switch (addLinkResult)
+                {
+                    case ADDED -> {
+                        messageSender.sendAnswer(chatId, "Ссылка добавлена для отслеживания");
+                    }
+                    default -> messageSender.sendAnswer(chatId, "Ошибка при добавлении ссылки");
+                }
+                chatsState.setState(chatId, WAITING_COMMAND);
+                draftStore.clear(chatId);
             }
             case UNTRACK_WAITING_LINK -> {
                 if (isLink(message)) {
-                    // проверить есть ли она в скраппере
-                    // если есть - соо что удалена
-                    // если нет - и так нет, посмотрите list
+                    RemoveLinkResult removeLinkResult =  scrapperClient.removeLink(chatId, message);
+                    switch (removeLinkResult)
+                    {
+                        case REMOVED ->
+                        {
+                            messageSender.sendAnswer(chatId, "Ссылка больше не отслеживается.");
+                        }
+                        case LINK_NOT_FOUND ->
+                        {
+                            messageSender.sendAnswer(chatId, "Ссылка не найдена. Воспользуйтесь /list, чтобы посмотреть ваши ссылки");
+                        }
+                    }
                 } else {
                     messageSender.sendAnswer(
                             chatId,
@@ -73,6 +120,17 @@ public class DialogueService {
                 }
             }
         }
+    }
+
+    private boolean isTracked(Long chatId, String message) {
+        List<LinkWithTags> links = scrapperClient.getLinks(chatId);
+
+        for (LinkWithTags linkWithTags : links)
+        {
+            if(linkWithTags.getLink().equals(message))
+                return true;
+        }
+        return false;
     }
 
     private List<String> getTags(String message) {
@@ -85,25 +143,25 @@ public class DialogueService {
     }
 
     private boolean isLink(String message) {
-        // ЗАГЛУШКА
-        return true;
+        message = message.trim();
+        return message.startsWith("http://") || (message.startsWith("https://"));
     }
 
     // TODO в комманд отдельный класс с собиранием всех команд. Чтобы можно было в одном месте переименовывать поле
     // команд у команд
-    private void processBotCommand(Command command, Long chatId, State state) {
+    private void processBotCommand(Command command, Long chatId, State state, Optional<String> tag) {
 
         if (command.getCommand().equals("/cancel")) {
             chatsState.setState(chatId, WAITING_COMMAND);
             messageSender.sendAnswer(chatId, command.getMessage());
-            // TODO дописать сбрасывание черновика
+            draftStore.clear(chatId);
             return;
         }
 
         switch (state) {
             case TRACK_WAITING_LINK, TRACK_WAITING_TAG, UNTRACK_WAITING_LINK -> {
                 chatsState.setState(chatId, WAITING_COMMAND);
-                // TODO дописать сбрасывание черновика
+                draftStore.clear(chatId);
                 switch (command.getCommand()) {
                     case ("/start"), ("/help") -> {
                         chatsState.setState(chatId, WAITING_COMMAND);
@@ -118,9 +176,20 @@ public class DialogueService {
                         messageSender.sendAnswer(chatId, command.getMessage());
                     }
                     case "/list" -> {
+                        List<String> links = getLinksByTag(chatId, tag);
                         chatsState.setState(chatId, WAITING_COMMAND);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                        messageSender.sendAnswer(chatId, "СПИСОК ССЫЛОК ПОЛУЧАТЬ");
+                        if (links.isEmpty())
+                        {
+                            if (tag.isPresent())
+                                messageSender.sendAnswer(chatId, "По этому тегу ссылок нет");
+                            else
+                                messageSender.sendAnswer(chatId, "Список отслеживаемых ссылок пуст");
+                        }
+                        else {
+                            messageSender.sendAnswer(chatId, command.getMessage());
+                            String linksString = getLinksString(links);
+                            messageSender.sendAnswer(chatId, linksString);
+                        }
                     }
                 }
             }
@@ -136,9 +205,20 @@ public class DialogueService {
                         messageSender.sendAnswer(chatId, command.getMessage());
                     }
                     case "/list" -> {
+                        List<String> links = getLinksByTag(chatId, tag);
                         chatsState.setState(chatId, WAITING_COMMAND);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                        messageSender.sendAnswer(chatId, "СПИСОК ССЫЛОК ПОЛУЧАТЬ");
+                        if (links.isEmpty())
+                        {
+                            if (tag.isPresent())
+                                messageSender.sendAnswer(chatId, "По этому тегу ссылок нет");
+                            else
+                                messageSender.sendAnswer(chatId, "Список отслеживаемых ссылок пуст");
+                        }
+                        else {
+                            messageSender.sendAnswer(chatId, command.getMessage());
+                            String linksString = getLinksString(links);
+                            messageSender.sendAnswer(chatId, linksString);
+                        }
                     }
                     default -> {
                         messageSender.sendAnswer(
@@ -147,6 +227,36 @@ public class DialogueService {
                 }
             }
         }
+    }
+
+    private String getLinksString(List<String> links) {
+        StringBuilder stringBuilder = new StringBuilder();
+        for (String link: links)
+        {
+            stringBuilder.append(link);
+            stringBuilder.append("\n");
+        }
+        return stringBuilder.toString();
+    }
+
+    private List<String> getLinksByTag(Long chatId, Optional<String> userTag) {
+        List<LinkWithTags> linksWithTags = scrapperClient.getLinks(chatId);
+
+        if (userTag.isEmpty())
+        {
+            return linksWithTags.stream()
+                .map(LinkWithTags::getLink)
+                .toList();
+        }
+        else
+        {
+            String userTagString = userTag.get();
+            return linksWithTags.stream()
+                .filter(linkWithTags -> (linkWithTags.getTags().contains(userTagString.trim().toLowerCase())))
+                .map(LinkWithTags::getLink)
+                .toList();
+        }
+
     }
 
     private Command foundCommand(String text) {
