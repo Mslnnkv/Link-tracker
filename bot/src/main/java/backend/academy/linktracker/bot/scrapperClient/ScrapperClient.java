@@ -1,14 +1,17 @@
 package backend.academy.linktracker.bot.scrapperClient;
 
-import java.util.List;
+import backend.academy.linktracker.bot.dto.LinkResponse;
+import backend.academy.linktracker.bot.dto.ListLinksResponse;
 
 public interface ScrapperClient {
 
+    void registerChat(long chatId);
 
-    List<LinkWithTags> getLinks(Long chatId);
+    void deleteChat(long chatId);
 
-    AddLinkResult addLink(Long chatId, String link, List<String> tags);
+    ListLinksResponse getLinks(Long chatId);
 
-    RemoveLinkResult removeLink(Long chatId, String link);
+    LinkResponse addLink(Long chatId, LinkWithTags linkWithTags);
 
+    LinkResponse removeLink(Long chatId, String link);
 }

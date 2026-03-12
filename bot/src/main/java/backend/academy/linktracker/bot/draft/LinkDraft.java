@@ -1,13 +1,12 @@
 package backend.academy.linktracker.bot.draft;
 
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
-import lombok.Setter;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-//только в боте временно для track
+// только в боте временно для track
 @NoArgsConstructor
 @Getter
 @Setter

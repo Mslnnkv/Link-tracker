@@ -14,15 +14,12 @@ public class TgChatController {
     private final LinkService linkService;
 
     @PostMapping("/tg-chat/{id}")
-    public void addChat (@PathVariable long id)
-    {
+    public void addChat(@PathVariable long id) {
         linkService.addChat(id);
     }
 
     @DeleteMapping("/tg-chat/{id}")
-    public void deleteChat(@PathVariable long id)
-    {
+    public void deleteChat(@PathVariable long id) {
         linkService.deleteChat(id);
     }
-
 }

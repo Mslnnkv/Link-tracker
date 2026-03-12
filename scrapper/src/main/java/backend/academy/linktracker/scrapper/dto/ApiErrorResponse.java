@@ -1,17 +1,19 @@
 package backend.academy.linktracker.scrapper.dto;
 
+import java.util.List;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import java.util.List;
 
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 public class ApiErrorResponse {
-    String description;
-    String code;
-    String exceptionName;
-    String exceptionMessage;
-    List<String> stacktrace;
+    private String description;
+    private String code;
+    private String exceptionName;
+    private String exceptionMessage;
+    private List<String> stacktrace;
 }

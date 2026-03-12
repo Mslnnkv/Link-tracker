@@ -1,26 +1,150 @@
 package backend.academy.linktracker.bot.scrapperClient;
 
+import backend.academy.linktracker.bot.dto.AddLinkRequest;
+import backend.academy.linktracker.bot.dto.ApiErrorResponse;
+import backend.academy.linktracker.bot.dto.LinkResponse;
+import backend.academy.linktracker.bot.dto.ListLinksResponse;
+import backend.academy.linktracker.bot.dto.RemoveLinkRequest;
+import backend.academy.linktracker.bot.exceptions.ClientException;
+import backend.academy.linktracker.bot.exceptions.ServerException;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import java.util.List;
-
-import static backend.academy.linktracker.bot.scrapperClient.AddLinkResult.ADDED;
-import static backend.academy.linktracker.bot.scrapperClient.RemoveLinkResult.REMOVED;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 @Component
-public class HttpScrapperClient implements ScrapperClient{
+public class HttpScrapperClient implements ScrapperClient {
+
+    private final RestClient restClient =
+        RestClient.builder().baseUrl("http://localhost:8081").build();
+
+    private static final String CHAT_ENDPOINT = "/tg-chat";
+    private static final String LINK_ENDPOINT = "/links";
+    private static final String TG_CHAT_HEADER = "Tg-Chat-Id";
 
     @Override
-    public List<LinkWithTags> getLinks(Long chatId) {
-        return List.of();
+    public void registerChat(long chatId) {
+        try {
+            restClient.post()
+                .uri(CHAT_ENDPOINT + "/" + chatId)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw mapException(e);
+        }
     }
 
     @Override
-    public AddLinkResult addLink(Long chatId, String link, List<String> tags) {
-        return ADDED;
+    public void deleteChat(long chatId) {
+        try {
+            restClient.delete()
+                .uri(CHAT_ENDPOINT + "/" + chatId)
+                .retrieve()
+                .toBodilessEntity();
+        } catch (RestClientResponseException e) {
+            throw mapException(e);
+        }
     }
 
     @Override
-    public RemoveLinkResult removeLink(Long chatId, String link) {
-        return REMOVED;
+    public ListLinksResponse getLinks(Long chatId) {
+        RestClient.RequestHeadersSpec<?> request = restClient.get().uri(LINK_ENDPOINT);
+        request = request.header(TG_CHAT_HEADER, chatId.toString());
+
+        try {
+            ListLinksResponse response = request.retrieve().body(ListLinksResponse.class);
+
+            if (response == null) {
+                throw new IllegalStateException("Response body is null");
+            }
+
+            return response;
+        } catch (RestClientResponseException e) {
+            throw mapException(e);
+        }
+    }
+
+    @Override
+    public LinkResponse addLink(Long chatId, LinkWithTags linkWithTags) {
+        AddLinkRequest addLinkRequest = new AddLinkRequest();
+        addLinkRequest.setLink(linkWithTags.getLink());
+        addLinkRequest.setTags(linkWithTags.getTags());
+
+        try {
+            LinkResponse response = restClient.post()
+                .uri(LINK_ENDPOINT)
+                .header(TG_CHAT_HEADER, chatId.toString())
+                .body(addLinkRequest)
+                .retrieve()
+                .body(LinkResponse.class);
+
+            if (response == null) {
+                throw new IllegalStateException("Response body is null");
+            }
+
+            return response;
+        } catch (RestClientResponseException e) {
+            throw mapException(e);
+        }
+    }
+
+    @Override
+    public LinkResponse removeLink(Long chatId, String link) {
+        RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest();
+        removeLinkRequest.setLink(link);
+
+        RestClient.RequestBodySpec request =
+            restClient.method(HttpMethod.DELETE).uri(LINK_ENDPOINT);
+        request = request.header(TG_CHAT_HEADER, chatId.toString());
+
+        try {
+            LinkResponse response = request.body(removeLinkRequest)
+                .retrieve()
+                .body(LinkResponse.class);
+
+            if (response == null) {
+                throw new IllegalStateException("Response body is null");
+            }
+
+            return response;
+        } catch (RestClientResponseException e) {
+            throw mapException(e);
+        }
+    }
+
+    private RuntimeException mapException(RestClientResponseException e) {
+        ApiErrorResponse error = readErrorResponse(e);
+
+        String exceptionMessage = error != null && error.getExceptionMessage() != null
+            ? error.getExceptionMessage()
+            : e.getMessage();
+
+        String description = error != null && error.getDescription() != null
+            ? error.getDescription()
+            : "HTTP error while calling scrapper";
+
+        String name = null;
+        if (error!= null && error.getExceptionName()!=null)
+            name = error.getExceptionName();
+        HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
+
+        if (status.is4xxClientError()) {
+            return new ClientException(exceptionMessage, description, status, name);
+        }
+
+        if (status.is5xxServerError()) {
+            return new ServerException(exceptionMessage, description, status);
+        }
+
+        return new RuntimeException(description, e);
+    }
+
+    private ApiErrorResponse readErrorResponse(RestClientResponseException e) {
+        try {
+            return e.getResponseBodyAs(ApiErrorResponse.class);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 }

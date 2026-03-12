@@ -19,22 +19,18 @@ public class LinksController {
     private final LinkService linkService;
 
     @GetMapping("/links")
-    public ListLinksResponse getLinks(@RequestHeader("Tg-Chat-Id") long chatId)
-    {
+    public ListLinksResponse getLinks(@RequestHeader("Tg-Chat-Id") long chatId) {
         return linkService.getLinks(chatId);
     }
 
     @PostMapping("/links")
-    public LinkResponse addLink(@RequestHeader("Tg-Chat-Id") long chatId, @RequestBody AddLinkRequest request)
-    {
+    public LinkResponse addLink(@RequestHeader("Tg-Chat-Id") long chatId, @RequestBody AddLinkRequest request) {
         return linkService.addLink(chatId, request);
     }
 
     @DeleteMapping("/links")
-    public LinkResponse removeLink(@RequestHeader("Tg-Chat-Id") long chatId, @RequestBody RemoveLinkRequest removeLinkRequest)
-    {
+    public LinkResponse removeLink(
+            @RequestHeader("Tg-Chat-Id") long chatId, @RequestBody RemoveLinkRequest removeLinkRequest) {
         return linkService.removeLink(chatId, removeLinkRequest);
     }
-
-
 }
