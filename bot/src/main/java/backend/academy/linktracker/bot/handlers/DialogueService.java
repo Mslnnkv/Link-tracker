@@ -12,6 +12,7 @@ import backend.academy.linktracker.bot.draft.DraftStore;
 import backend.academy.linktracker.bot.draft.LinkDraft;
 import backend.academy.linktracker.bot.dto.LinkResponse;
 import backend.academy.linktracker.bot.dto.ListLinksResponse;
+import backend.academy.linktracker.bot.exceptions.ChatAlreadyExistsClientException;
 import backend.academy.linktracker.bot.exceptions.ClientException;
 import backend.academy.linktracker.bot.exceptions.ServerException;
 import backend.academy.linktracker.bot.scrapperClient.LinkWithTags;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class DialogueService {
+
     private final ChatsState chatsState;
     private final List<Command> commandList;
     private final MessageSender messageSender;
@@ -56,14 +58,18 @@ public class DialogueService {
 
     private Optional<String> foundTag(String text) {
         String[] commandAndTag = text.split(" ");
+
         if (commandAndTag.length == 1) {
+
             return Optional.empty();
         }
+
         return Optional.of(commandAndTag[1]);
     }
 
     private void processNotCommand(String message, Long chatId, State state) {
         switch (state) {
+
             case WAITING_COMMAND -> messageSender.sendAnswer(chatId, unknown.getMessage());
 
             case TRACK_WAITING_LINK -> {
@@ -74,6 +80,7 @@ public class DialogueService {
                     } else {
                         chatsState.setState(chatId, TRACK_WAITING_TAG);
                         messageSender.sendAnswer(chatId, "Ссылка получена. Введите теги.");
+
                         LinkDraft linkDraft = new LinkDraft();
                         linkDraft.setLink(message);
                         draftStore.putDraft(chatId, linkDraft);
@@ -87,13 +94,13 @@ public class DialogueService {
                 List<String> tags = getTags(message);
                 LinkDraft linkDraft = draftStore.getLinkDraft(chatId);
                 linkDraft.setTags(tags);
+
                 draftStore.putDraft(chatId, linkDraft);
 
                 try {
                     scrapperClient.addLink(
-                        chatId,
-                        new LinkWithTags(draftStore.getLinkDraft(chatId).getLink(), tags)
-                    );
+                            chatId,
+                            new LinkWithTags(draftStore.getLinkDraft(chatId).getLink(), tags));
                     messageSender.sendAnswer(chatId, "Ссылка добавлена для отслеживания");
                 } catch (ClientException e) {
                     handleAddLinkClientException(chatId, e);
@@ -117,9 +124,8 @@ public class DialogueService {
                     }
                 } else {
                     messageSender.sendAnswer(
-                        chatId,
-                        "Ссылка не поддерживается. Введите корректную ссылку. Используйте /list для просмотра отслеживаемых ссылок."
-                    );
+                            chatId,
+                            "Ссылка не поддерживается. Введите корректную ссылку. Используйте /list для просмотра отслеживаемых ссылок.");
                 }
             }
         }
@@ -148,9 +154,7 @@ public class DialogueService {
         if (e.getStatus() == HttpStatus.NOT_FOUND) {
             if ("LinkNotFoundException".equals(e.getExceptionName())) {
                 messageSender.sendAnswer(
-                    chatId,
-                    "Ссылка не найдена. Воспользуйтесь /list, чтобы посмотреть ваши ссылки"
-                );
+                        chatId, "Ссылка не найдена. Воспользуйтесь /list, чтобы посмотреть ваши ссылки");
                 return;
             }
 
@@ -185,6 +189,7 @@ public class DialogueService {
             }
 
             return false;
+
         } catch (ClientException e) {
             if (e.getStatus() == HttpStatus.NOT_FOUND) {
                 return false;
@@ -197,15 +202,17 @@ public class DialogueService {
 
     private List<String> getTags(String message) {
         String[] tagsArray = message.split(",");
+
         return Arrays.stream(tagsArray)
-            .map(String::toLowerCase)
-            .map(String::trim)
-            .filter(tag -> !tag.isEmpty())
-            .toList();
+                .map(String::toLowerCase)
+                .map(String::trim)
+                .filter(tag -> !tag.isEmpty())
+                .toList();
     }
 
     private boolean isLink(String message) {
         message = message.trim();
+
         return message.startsWith("http://") || message.startsWith("https://");
     }
 
@@ -214,6 +221,7 @@ public class DialogueService {
             chatsState.setState(chatId, WAITING_COMMAND);
             messageSender.sendAnswer(chatId, command.getMessage());
             draftStore.clear(chatId);
+
             return;
         }
 
@@ -223,9 +231,13 @@ public class DialogueService {
                 draftStore.clear(chatId);
 
                 switch (command.getCommand()) {
-                    case "/start", "/help" -> {
+                    case "/start" -> {
                         chatsState.setState(chatId, WAITING_COMMAND);
                         scrapperClient.registerChat(chatId);
+                        messageSender.sendAnswer(chatId, command.getMessage());
+                    }
+                    case "/help" -> {
+                        chatsState.setState(chatId, WAITING_COMMAND);
                         messageSender.sendAnswer(chatId, command.getMessage());
                     }
                     case "/track" -> {
@@ -252,16 +264,25 @@ public class DialogueService {
                             messageSender.sendAnswer(chatId, linksString);
                         }
                     }
-                    default -> messageSender.sendAnswer(
-                        chatId,
-                        "Команда не поддерживается. Используйте /help для списка команд"
-                    );
+                    default ->
+                        messageSender.sendAnswer(
+                                chatId, "Команда не поддерживается. Используйте /help для списка команд");
                 }
             }
 
             case WAITING_COMMAND -> {
                 switch (command.getCommand()) {
-                    case "/start", "/help" -> messageSender.sendAnswer(chatId, command.getMessage());
+                    case "/start" -> {
+                        try {
+                            scrapperClient.registerChat(chatId);
+                            messageSender.sendAnswer(chatId, "Бот успешно запущен!");
+                        } catch (ChatAlreadyExistsClientException e) {
+                            messageSender.sendAnswer(chatId, "Бот уже запущен.");
+                        }
+                    }
+                    case "/help" -> {
+                        messageSender.sendAnswer(chatId, command.getMessage());
+                    }
 
                     case "/track" -> {
                         chatsState.setState(chatId, TRACK_WAITING_LINK);
@@ -290,10 +311,9 @@ public class DialogueService {
                         }
                     }
 
-                    default -> messageSender.sendAnswer(
-                        chatId,
-                        "Команда не поддерживается. Используйте /help для списка команд"
-                    );
+                    default ->
+                        messageSender.sendAnswer(
+                                chatId, "Команда не поддерживается. Используйте /help для списка команд");
                 }
             }
         }
@@ -304,6 +324,7 @@ public class DialogueService {
         for (String link : links) {
             stringBuilder.append(link).append("\n");
         }
+
         return stringBuilder.toString();
     }
 
@@ -313,8 +334,8 @@ public class DialogueService {
             List<LinkResponse> list = listLinksResponse.getLinks();
 
             List<LinkWithTags> linksWithTags = list.stream()
-                .map(linkResponse -> new LinkWithTags(linkResponse.getUrl(), linkResponse.getTags()))
-                .toList();
+                    .map(linkResponse -> new LinkWithTags(linkResponse.getUrl(), linkResponse.getTags()))
+                    .toList();
 
             if (userTag.isEmpty()) {
                 return linksWithTags.stream().map(LinkWithTags::getLink).toList();
@@ -323,16 +344,18 @@ public class DialogueService {
             String userTagString = userTag.get().trim().toLowerCase();
 
             return linksWithTags.stream()
-                .filter(linkWithTags -> linkWithTags.getTags().contains(userTagString))
-                .map(LinkWithTags::getLink)
-                .toList();
+                    .filter(linkWithTags -> linkWithTags.getTags().contains(userTagString))
+                    .map(LinkWithTags::getLink)
+                    .toList();
 
         } catch (ClientException e) {
             if (e.getStatus() == HttpStatus.NOT_FOUND) {
                 return List.of();
             }
             return List.of();
+
         } catch (ServerException e) {
+
             return List.of();
         }
     }

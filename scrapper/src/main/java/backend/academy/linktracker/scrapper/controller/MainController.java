@@ -1,10 +1,10 @@
 package backend.academy.linktracker.scrapper.controller;
 
 import backend.academy.linktracker.scrapper.dto.ApiErrorResponse;
-import backend.academy.linktracker.scrapper.exeptions.ChatAlreadyExistException;
-import backend.academy.linktracker.scrapper.exeptions.ChatNotExistException;
-import backend.academy.linktracker.scrapper.exeptions.LinkAlreadyTrackedException;
-import backend.academy.linktracker.scrapper.exeptions.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException;
+import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
+import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
+import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -17,7 +17,8 @@ public class MainController {
     @ExceptionHandler(ChatAlreadyExistException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public ApiErrorResponse handleChatAlreadyExist(ChatAlreadyExistException e) {
-        return new ApiErrorResponse("Чат уже существует", "409", e.getClass().getName(), e.getMessage(), List.of());
+        return new ApiErrorResponse(
+                "Чат уже существует", "409", e.getClass().getSimpleName(), e.getMessage(), List.of());
     }
 
     @ExceptionHandler(ChatNotExistException.class)

@@ -31,6 +31,6 @@ public class LinksController {
     @DeleteMapping("/links")
     public LinkResponse removeLink(
             @RequestHeader("Tg-Chat-Id") long chatId, @RequestBody RemoveLinkRequest removeLinkRequest) {
-        return linkService.removeLink(chatId, removeLinkRequest);
+        return linkService.removeLink(chatId, removeLinkRequest.getLink());
     }
 }

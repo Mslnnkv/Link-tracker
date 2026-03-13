@@ -9,6 +9,7 @@ import lombok.Setter;
 @Setter
 @RequiredArgsConstructor
 public class ListLinksResponse {
+
     private final List<LinkResponse> links;
     private final int size;
 }

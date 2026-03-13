@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 
-// то что возвращает скраппер. это для /list
 @Setter
 @Getter
 @AllArgsConstructor

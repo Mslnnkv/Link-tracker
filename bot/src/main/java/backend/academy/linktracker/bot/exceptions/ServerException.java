@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 
 @Getter
 public class ServerException extends RuntimeException {
+
     private final String description;
     private final HttpStatus status;
 
@@ -13,5 +14,4 @@ public class ServerException extends RuntimeException {
         this.description = description;
         this.status = status;
     }
-
 }

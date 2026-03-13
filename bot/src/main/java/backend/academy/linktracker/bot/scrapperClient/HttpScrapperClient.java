@@ -5,19 +5,22 @@ import backend.academy.linktracker.bot.dto.ApiErrorResponse;
 import backend.academy.linktracker.bot.dto.LinkResponse;
 import backend.academy.linktracker.bot.dto.ListLinksResponse;
 import backend.academy.linktracker.bot.dto.RemoveLinkRequest;
+import backend.academy.linktracker.bot.exceptions.ChatAlreadyExistsClientException;
 import backend.academy.linktracker.bot.exceptions.ClientException;
 import backend.academy.linktracker.bot.exceptions.ServerException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 @Component
+@RequiredArgsConstructor
 public class HttpScrapperClient implements ScrapperClient {
 
-    private final RestClient restClient =
-        RestClient.builder().baseUrl("http://localhost:8081").build();
+    private final RestClient restClient;
 
     private static final String CHAT_ENDPOINT = "/tg-chat";
     private static final String LINK_ENDPOINT = "/links";
@@ -26,11 +29,11 @@ public class HttpScrapperClient implements ScrapperClient {
     @Override
     public void registerChat(long chatId) {
         try {
-            restClient.post()
-                .uri(CHAT_ENDPOINT + "/" + chatId)
-                .retrieve()
-                .toBodilessEntity();
-        } catch (RestClientResponseException e) {
+            restClient.post().uri("/tg-chat/{id}", chatId).retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode() == HttpStatus.CONFLICT) {
+                throw new ChatAlreadyExistsClientException();
+            }
             throw mapException(e);
         }
     }
@@ -38,10 +41,7 @@ public class HttpScrapperClient implements ScrapperClient {
     @Override
     public void deleteChat(long chatId) {
         try {
-            restClient.delete()
-                .uri(CHAT_ENDPOINT + "/" + chatId)
-                .retrieve()
-                .toBodilessEntity();
+            restClient.delete().uri(CHAT_ENDPOINT + "/" + chatId).retrieve().toBodilessEntity();
         } catch (RestClientResponseException e) {
             throw mapException(e);
         }
@@ -72,12 +72,13 @@ public class HttpScrapperClient implements ScrapperClient {
         addLinkRequest.setTags(linkWithTags.getTags());
 
         try {
-            LinkResponse response = restClient.post()
-                .uri(LINK_ENDPOINT)
-                .header(TG_CHAT_HEADER, chatId.toString())
-                .body(addLinkRequest)
-                .retrieve()
-                .body(LinkResponse.class);
+            LinkResponse response = restClient
+                    .post()
+                    .uri(LINK_ENDPOINT)
+                    .header(TG_CHAT_HEADER, chatId.toString())
+                    .body(addLinkRequest)
+                    .retrieve()
+                    .body(LinkResponse.class);
 
             if (response == null) {
                 throw new IllegalStateException("Response body is null");
@@ -95,13 +96,11 @@ public class HttpScrapperClient implements ScrapperClient {
         removeLinkRequest.setLink(link);
 
         RestClient.RequestBodySpec request =
-            restClient.method(HttpMethod.DELETE).uri(LINK_ENDPOINT);
+                restClient.method(HttpMethod.DELETE).uri(LINK_ENDPOINT);
         request = request.header(TG_CHAT_HEADER, chatId.toString());
 
         try {
-            LinkResponse response = request.body(removeLinkRequest)
-                .retrieve()
-                .body(LinkResponse.class);
+            LinkResponse response = request.body(removeLinkRequest).retrieve().body(LinkResponse.class);
 
             if (response == null) {
                 throw new IllegalStateException("Response body is null");
@@ -116,17 +115,15 @@ public class HttpScrapperClient implements ScrapperClient {
     private RuntimeException mapException(RestClientResponseException e) {
         ApiErrorResponse error = readErrorResponse(e);
 
-        String exceptionMessage = error != null && error.getExceptionMessage() != null
-            ? error.getExceptionMessage()
-            : e.getMessage();
+        String exceptionMessage =
+                error != null && error.getExceptionMessage() != null ? error.getExceptionMessage() : e.getMessage();
 
         String description = error != null && error.getDescription() != null
-            ? error.getDescription()
-            : "HTTP error while calling scrapper";
+                ? error.getDescription()
+                : "HTTP error while calling scrapper";
 
         String name = null;
-        if (error!= null && error.getExceptionName()!=null)
-            name = error.getExceptionName();
+        if (error != null && error.getExceptionName() != null) name = error.getExceptionName();
         HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
 
         if (status.is4xxClientError()) {

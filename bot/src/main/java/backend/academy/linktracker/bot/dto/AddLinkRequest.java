@@ -9,7 +9,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class AddLinkRequest {
-    String link;
-    List<String> tags;
-    List<String> filters;
+
+    private String link;
+    private List<String> tags;
+    private List<String> filters;
 }

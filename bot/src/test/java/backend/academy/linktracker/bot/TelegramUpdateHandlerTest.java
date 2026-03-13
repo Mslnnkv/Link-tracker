@@ -24,6 +24,7 @@ public class TelegramUpdateHandlerTest {
     StartCommand startCommand = new StartCommand();
     HelpCommand helpCommand = new HelpCommand();
     Unknown unknown = new Unknown();
+
     DialogueService dialogueService;
 
     @BeforeEach
@@ -32,7 +33,7 @@ public class TelegramUpdateHandlerTest {
         List<Command> commands = List.of(new HelpCommand(), new StartCommand());
         dialogueService = mock(DialogueService.class);
 
-        telegramUpdateHandler = new TelegramUpdateHandler(messageSender, commands, dialogueService);
+        telegramUpdateHandler = new TelegramUpdateHandler(dialogueService);
     }
 
     @Test

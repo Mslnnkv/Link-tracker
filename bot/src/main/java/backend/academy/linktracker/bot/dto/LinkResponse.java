@@ -10,8 +10,9 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class LinkResponse {
-    long id;
-    String url;
-    List<String> tags;
-    List<String> filters = new ArrayList<>();
+
+    private long id;
+    private String url;
+    private List<String> tags;
+    private List<String> filters = new ArrayList<>();
 }

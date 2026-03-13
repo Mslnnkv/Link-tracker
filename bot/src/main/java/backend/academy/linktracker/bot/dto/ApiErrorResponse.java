@@ -11,6 +11,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ApiErrorResponse {
+
     private String description;
     private String code;
     private String exceptionName;

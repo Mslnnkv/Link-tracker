@@ -17,10 +17,12 @@ public class BotCommandsRegistrar {
     public void register() {
         BotCommand[] botCommands = getCommandArray(commands);
         SetMyCommands setMyCommands = new SetMyCommands(botCommands);
+
         bot.execute(setMyCommands);
     }
 
     private BotCommand[] getCommandArray(List<Command> commands) {
+
         return commands.stream().map(Command::toBotCommand).toArray(BotCommand[]::new);
     }
 }

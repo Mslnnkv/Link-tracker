@@ -20,6 +20,6 @@ public class TgChatController {
 
     @DeleteMapping("/tg-chat/{id}")
     public void deleteChat(@PathVariable long id) {
-        linkService.deleteChat(id);
+        linkService.removeChat(id);
     }
 }

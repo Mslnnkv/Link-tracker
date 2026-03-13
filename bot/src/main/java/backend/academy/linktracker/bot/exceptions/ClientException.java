@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 
 @Getter
 public class ClientException extends RuntimeException {
+
     private final String description;
     private final HttpStatus status;
     private final String exceptionName;
