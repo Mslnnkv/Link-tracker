@@ -1,6 +1,5 @@
 package backend.academy.linktracker.scrapper.service;
 
-import backend.academy.linktracker.scrapper.MyRepository;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
@@ -8,6 +7,10 @@ import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException
 import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
+
+import backend.academy.linktracker.scrapper.repository.MyRepository;
+import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
+import backend.academy.linktracker.scrapper.repository.model.TrackedLink;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Service;
 public class LinkService {
 
     private final MyRepository myRepository;
+    private final TrackedLinkRepository trackedLinkRepository;
 
     public void addChat(long id) {
         if (myRepository.chatExists(id)) {
@@ -59,6 +63,14 @@ public class LinkService {
         linkResponse.setFilters(request.getFilters() == null ? new ArrayList<>() : request.getFilters());
 
         myRepository.addLinkByChatId(chatId, linkResponse);
+
+        TrackedLink trackedLink = new TrackedLink();
+        trackedLink.setId(linkResponse.getId());
+        trackedLink.setUrl(linkResponse.getUrl());
+        trackedLink.getTgChatIds().add(chatId);
+
+        trackedLinkRepository.save(trackedLink);
+
         return linkResponse;
     }
 
@@ -73,6 +85,8 @@ public class LinkService {
         }
 
         myRepository.removeLinkByChatId(chatId, link);
+        trackedLinkRepository.deleteByUrlAndChatId(link, chatId);
+
         return foundLink;
     }
 }
