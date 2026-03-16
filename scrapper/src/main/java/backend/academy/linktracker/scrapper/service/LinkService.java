@@ -7,10 +7,9 @@ import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException
 import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
-
 import backend.academy.linktracker.scrapper.repository.MyRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
-import backend.academy.linktracker.scrapper.repository.model.TrackedLink;
+import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

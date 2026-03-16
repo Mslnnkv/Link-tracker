@@ -3,7 +3,7 @@ package backend.academy.linktracker.scrapper.service;
 import backend.academy.linktracker.scrapper.client.bot.BotClient;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
-import backend.academy.linktracker.scrapper.repository.model.TrackedLink;
+import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -26,22 +26,23 @@ public class LinkUpdaterService {
             try {
                 Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
 
-                if (trackedLink.getLastUpdated() == null
-                    || actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
+                if (trackedLink.getLastUpdated() == null) {
+                    trackedLink.setLastUpdated(actualLastUpdated);
+                    continue;
+                }
+
+                if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
 
                     trackedLink.setLastUpdated(actualLastUpdated);
 
                     botClient.sendUpdate(new LinkUpdate(
-                        trackedLink.getId(),
-                        trackedLink.getUrl(),
-                        "Обнаружено обновление",
-                        trackedLink.getTgChatIds()
-                    ));
-
-                    log.info("Detected update for url={}", trackedLink.getUrl());
+                            trackedLink.getId(),
+                            trackedLink.getUrl(),
+                            "Обнаружено обновление",
+                            trackedLink.getTgChatIds()));
                 }
             } catch (Exception e) {
-                log.warn("Failed to check updates for url={}", trackedLink.getUrl(), e);
+                //TODO логгер
             }
         }
     }

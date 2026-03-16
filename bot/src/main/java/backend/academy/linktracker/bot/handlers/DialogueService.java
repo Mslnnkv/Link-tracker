@@ -60,7 +60,6 @@ public class DialogueService {
         String[] commandAndTag = text.split(" ");
 
         if (commandAndTag.length == 1) {
-
             return Optional.empty();
         }
 
@@ -69,7 +68,6 @@ public class DialogueService {
 
     private void processNotCommand(String message, Long chatId, State state) {
         switch (state) {
-
             case WAITING_COMMAND -> messageSender.sendAnswer(chatId, unknown.getMessage());
 
             case TRACK_WAITING_LINK -> {
@@ -191,9 +189,6 @@ public class DialogueService {
             return false;
 
         } catch (ClientException e) {
-            if (e.getStatus() == HttpStatus.NOT_FOUND) {
-                return false;
-            }
             return false;
         } catch (ServerException e) {
             return false;
@@ -221,101 +216,69 @@ public class DialogueService {
             chatsState.setState(chatId, WAITING_COMMAND);
             messageSender.sendAnswer(chatId, command.getMessage());
             draftStore.clear(chatId);
-
             return;
         }
 
-        switch (state) {
-            case TRACK_WAITING_LINK, TRACK_WAITING_TAG, UNTRACK_WAITING_LINK -> {
-                chatsState.setState(chatId, WAITING_COMMAND);
-                draftStore.clear(chatId);
+        if (state == TRACK_WAITING_LINK || state == TRACK_WAITING_TAG || state == UNTRACK_WAITING_LINK) {
+            chatsState.setState(chatId, WAITING_COMMAND);
+            draftStore.clear(chatId);
+        }
 
-                switch (command.getCommand()) {
-                    case "/start" -> {
-                        chatsState.setState(chatId, WAITING_COMMAND);
-                        scrapperClient.registerChat(chatId);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
-                    case "/help" -> {
-                        chatsState.setState(chatId, WAITING_COMMAND);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
-                    case "/track" -> {
-                        chatsState.setState(chatId, TRACK_WAITING_LINK);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
-                    case "/untrack" -> {
-                        chatsState.setState(chatId, UNTRACK_WAITING_LINK);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
-                    case "/list" -> {
-                        List<String> links = getLinksByTag(chatId, tag);
-                        chatsState.setState(chatId, WAITING_COMMAND);
+        switch (command.getCommand()) {
+            case "/start" -> handleStart(chatId, state, command);
+            case "/help" -> handleHelp(chatId, command);
+            case "/track" -> handleTrack(chatId, command);
+            case "/untrack" -> handleUntrack(chatId, command);
+            case "/list" -> handleList(chatId, tag, command);
+            default ->
+                messageSender.sendAnswer(chatId, "Команда не поддерживается. Используйте /help для списка команд");
+        }
+    }
 
-                        if (links.isEmpty()) {
-                            if (tag.isPresent()) {
-                                messageSender.sendAnswer(chatId, "По этому тегу ссылок нет");
-                            } else {
-                                messageSender.sendAnswer(chatId, "Список отслеживаемых ссылок пуст");
-                            }
-                        } else {
-                            messageSender.sendAnswer(chatId, command.getMessage());
-                            String linksString = getLinksString(links);
-                            messageSender.sendAnswer(chatId, linksString);
-                        }
-                    }
-                    default ->
-                        messageSender.sendAnswer(
-                                chatId, "Команда не поддерживается. Используйте /help для списка команд");
-                }
+    private void handleStart(Long chatId, State state, Command command) {
+        if (state == WAITING_COMMAND) {
+            try {
+                scrapperClient.registerChat(chatId);
+                messageSender.sendAnswer(chatId, "Бот успешно запущен!");
+            } catch (ChatAlreadyExistsClientException e) {
+                messageSender.sendAnswer(chatId, "Бот уже запущен.");
             }
+            return;
+        }
 
-            case WAITING_COMMAND -> {
-                switch (command.getCommand()) {
-                    case "/start" -> {
-                        try {
-                            scrapperClient.registerChat(chatId);
-                            messageSender.sendAnswer(chatId, "Бот успешно запущен!");
-                        } catch (ChatAlreadyExistsClientException e) {
-                            messageSender.sendAnswer(chatId, "Бот уже запущен.");
-                        }
-                    }
-                    case "/help" -> {
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
+        chatsState.setState(chatId, WAITING_COMMAND);
+        scrapperClient.registerChat(chatId);
+        messageSender.sendAnswer(chatId, command.getMessage());
+    }
 
-                    case "/track" -> {
-                        chatsState.setState(chatId, TRACK_WAITING_LINK);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
+    private void handleHelp(Long chatId, Command command) {
+        messageSender.sendAnswer(chatId, command.getMessage());
+    }
 
-                    case "/untrack" -> {
-                        chatsState.setState(chatId, UNTRACK_WAITING_LINK);
-                        messageSender.sendAnswer(chatId, command.getMessage());
-                    }
+    private void handleTrack(Long chatId, Command command) {
+        chatsState.setState(chatId, TRACK_WAITING_LINK);
+        messageSender.sendAnswer(chatId, command.getMessage());
+    }
 
-                    case "/list" -> {
-                        List<String> links = getLinksByTag(chatId, tag);
-                        chatsState.setState(chatId, WAITING_COMMAND);
+    private void handleUntrack(Long chatId, Command command) {
+        chatsState.setState(chatId, UNTRACK_WAITING_LINK);
+        messageSender.sendAnswer(chatId, command.getMessage());
+    }
 
-                        if (links.isEmpty()) {
-                            if (tag.isPresent()) {
-                                messageSender.sendAnswer(chatId, "По этому тегу ссылок нет");
-                            } else {
-                                messageSender.sendAnswer(chatId, "Список отслеживаемых ссылок пуст");
-                            }
-                        } else {
-                            messageSender.sendAnswer(chatId, command.getMessage());
-                            String linksString = getLinksString(links);
-                            messageSender.sendAnswer(chatId, linksString);
-                        }
-                    }
+    private void handleList(Long chatId, Optional<String> tag, Command command) {
+        List<String> links = getLinksByTag(chatId, tag);
+        chatsState.setState(chatId, WAITING_COMMAND);
 
-                    default ->
-                        messageSender.sendAnswer(
-                                chatId, "Команда не поддерживается. Используйте /help для списка команд");
-                }
+        if (links.isEmpty()) {
+            if (tag.isPresent()) {
+                messageSender.sendAnswer(chatId, "По этому тегу ссылок нет");
+            } else {
+                messageSender.sendAnswer(chatId, "Список отслеживаемых ссылок пуст");
             }
+        } else {
+            messageSender.sendAnswer(chatId, command.getMessage());
+            String linksString = getLinksString(links);
+            messageSender.sendAnswer(chatId, linksString);
         }
     }
 
@@ -341,7 +304,9 @@ public class DialogueService {
                 return linksWithTags.stream().map(LinkWithTags::getLink).toList();
             }
 
-            String userTagString = userTag.get().trim().toLowerCase();
+            String userTagString = userTag.orElseThrow(() -> new IllegalArgumentException("Tag is missing"))
+                    .trim()
+                    .toLowerCase();
 
             return linksWithTags.stream()
                     .filter(linkWithTags -> linkWithTags.getTags().contains(userTagString))
@@ -349,13 +314,8 @@ public class DialogueService {
                     .toList();
 
         } catch (ClientException e) {
-            if (e.getStatus() == HttpStatus.NOT_FOUND) {
-                return List.of();
-            }
             return List.of();
-
         } catch (ServerException e) {
-
             return List.of();
         }
     }

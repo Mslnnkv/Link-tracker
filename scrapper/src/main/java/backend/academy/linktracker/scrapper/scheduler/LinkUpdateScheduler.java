@@ -15,7 +15,6 @@ public class LinkUpdateScheduler {
 
     @Scheduled(fixedDelayString = "60000")
     public void checkUpdates() {
-        log.info("Starting scheduled link update check");
         linkUpdaterService.checkUpdates();
     }
 }

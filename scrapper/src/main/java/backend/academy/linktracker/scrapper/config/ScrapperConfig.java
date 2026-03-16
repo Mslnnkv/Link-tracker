@@ -13,8 +13,8 @@ public class ScrapperConfig {
         String token = applicationConfig.github().token();
 
         RestClient.Builder builder = RestClient.builder()
-            .baseUrl("https://api.github.com")
-            .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json");
+                .baseUrl("https://api.github.com")
+                .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json");
 
         if (token != null && !token.isBlank()) {
             builder.defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + token);
@@ -24,9 +24,12 @@ public class ScrapperConfig {
     }
 
     @Bean
+    public RestClient stackOverflowRestClient() {
+        return RestClient.builder().baseUrl("https://api.stackexchange.com").build();
+    }
+
+    @Bean
     public RestClient botRestClient() {
-        return RestClient.builder()
-            .baseUrl("http://localhost:8080")
-            .build();
+        return RestClient.builder().baseUrl("http://localhost:8080").build();
     }
 }

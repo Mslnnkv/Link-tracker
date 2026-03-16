@@ -1,6 +1,7 @@
 package backend.academy.linktracker.scrapper.service;
 
 import backend.academy.linktracker.scrapper.client.github.GitHubClient;
+import backend.academy.linktracker.scrapper.client.stackoverflow.StackOverflowClient;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -10,14 +11,20 @@ import org.springframework.stereotype.Service;
 public class LinkCheckerService {
 
     private final GitHubClient gitHubClient;
+    private final StackOverflowClient stackOverflowClient;
     private final LinkParser linkParser;
 
     public Instant getLastUpdated(String url) {
-        if (!linkParser.isGitHubLink(url)) {
-            throw new IllegalArgumentException("Поддерживаются только ссылки github" + url);
+        if (linkParser.isGitHubLink(url)) {
+            LinkParser.GitHubLinkData gitHubLinkData = linkParser.parseGitHub(url);
+            return gitHubClient.getLastUpdate(gitHubLinkData.owner(), gitHubLinkData.repo());
         }
 
-        LinkParser.GitHubLinkData gitHubLinkData = linkParser.parseGitHub(url);
-        return gitHubClient.getLastUpdate(gitHubLinkData.owner(), gitHubLinkData.repo());
+        if (linkParser.isStackOverflowLink(url)) {
+            LinkParser.StackOverflowLinkData stackOverflowLinkData = linkParser.parseStackOverflow(url);
+            return stackOverflowClient.getLastUpdate(stackOverflowLinkData.questionId());
+        }
+
+        throw new IllegalArgumentException("Поддерживаются только ссылки GitHub и StackOverflow: " + url);
     }
 }

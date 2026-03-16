@@ -1,7 +1,5 @@
 package backend.academy.linktracker.bot.handlers;
 
-import backend.academy.linktracker.bot.MessageSender;
-import backend.academy.linktracker.bot.command.Command;
 import com.pengrad.telegrambot.model.Update;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

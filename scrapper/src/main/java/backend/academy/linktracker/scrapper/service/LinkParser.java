@@ -50,9 +50,7 @@ public class LinkParser {
             }
 
             String[] parts = path.split("/");
-            return parts.length == 3
-                && !parts[1].isBlank()
-                && !parts[2].isBlank();
+            return parts.length == 3 && !parts[1].isBlank() && !parts[2].isBlank();
 
         } catch (URISyntaxException e) {
             return false;
@@ -125,9 +123,7 @@ public class LinkParser {
         return "stackoverflow.com".equals(host) || "www.stackoverflow.com".equals(host);
     }
 
-    public record GitHubLinkData(String owner, String repo) {
-    }
+    public record GitHubLinkData(String owner, String repo) {}
 
-    public record StackOverflowLinkData(long questionId) {
-    }
+    public record StackOverflowLinkData(long questionId) {}
 }

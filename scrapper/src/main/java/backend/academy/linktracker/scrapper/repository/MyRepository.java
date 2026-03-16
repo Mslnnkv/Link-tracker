@@ -1,5 +1,4 @@
 package backend.academy.linktracker.scrapper.repository;
-// package backend.academy.linktracker.scrapper.repository;
 
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import java.util.ArrayList;
@@ -67,6 +66,6 @@ public class MyRepository {
     }
 
     public long generateLinkId() {
-        return nextLinkId++;
+       return nextLinkId++;
     }
 }

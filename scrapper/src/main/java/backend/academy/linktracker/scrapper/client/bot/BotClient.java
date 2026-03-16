@@ -12,10 +12,6 @@ public class BotClient {
     private final RestClient botRestClient;
 
     public void sendUpdate(LinkUpdate linkUpdate) {
-        botRestClient.post()
-            .uri("/updates")
-            .body(linkUpdate)
-            .retrieve()
-            .toBodilessEntity();
+        botRestClient.post().uri("/updates").body(linkUpdate).retrieve().toBodilessEntity();
     }
 }

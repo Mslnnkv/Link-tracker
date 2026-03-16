@@ -12,17 +12,18 @@ public class GitHubClient {
     private final RestClient githubRestClient;
 
     public Instant getLastUpdate(String owner, String repo) {
-        GitHubRepositoryResponse response = githubRestClient.get()
-            .uri("/repos/{owner}/{repo}", owner, repo)
-            .retrieve()
-            .body(GitHubRepositoryResponse.class);
+        GitHubRepositoryResponse response = githubRestClient
+                .get()
+                .uri("/repos/{owner}/{repo}", owner, repo)
+                .retrieve()
+                .body(GitHubRepositoryResponse.class);
 
         if (response == null) {
-            throw new IllegalStateException("null");
+            throw new IllegalStateException();
         }
 
         if (response.updatedAt() == null) {
-            throw new IllegalStateException("В ответе GitHub отсутствует updated_at");
+            throw new IllegalStateException();
         }
 
         return Instant.parse(response.updatedAt());

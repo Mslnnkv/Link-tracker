@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.repository;
 
-import backend.academy.linktracker.scrapper.repository.model.TrackedLink;
+import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Repository;
@@ -19,9 +19,7 @@ public class TrackedLinkRepository {
     }
 
     public void deleteByUrlAndChatId(String url, long chatId) {
-        links.removeIf(link ->
-            link.getUrl().equals(url) && link.getTgChatIds().contains(chatId)
-        );
+        links.removeIf(link -> link.getUrl().equals(url) && link.getTgChatIds().contains(chatId));
     }
 
     public TrackedLink findByUrlAndChatId(String url, long chatId) {
