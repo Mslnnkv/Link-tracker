@@ -23,9 +23,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DialogueService {
@@ -103,6 +105,14 @@ public class DialogueService {
                 } catch (ClientException e) {
                     handleAddLinkClientException(chatId, e);
                 } catch (ServerException e) {
+                    log.atError()
+                            .setMessage("Ошибка при обращении к scrapper.")
+                            .addKeyValue("event", "scrapper_server_error")
+                            .addKeyValue("chat_id", chatId)
+                            .addKeyValue("status", e.getStatus())
+                            .addKeyValue("error_message", e.getMessage())
+                            .log();
+
                     messageSender.sendAnswer(chatId, "Ошибка сервера. Попробуйте позже.");
                 }
 

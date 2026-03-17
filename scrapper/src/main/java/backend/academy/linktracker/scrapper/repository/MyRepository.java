@@ -66,6 +66,6 @@ public class MyRepository {
     }
 
     public long generateLinkId() {
-       return nextLinkId++;
+        return nextLinkId++;
     }
 }

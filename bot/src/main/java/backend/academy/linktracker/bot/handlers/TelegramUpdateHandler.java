@@ -19,16 +19,18 @@ public class TelegramUpdateHandler {
             if ((update.message() == null) || (update.message().text() == null)) continue;
 
             log.atInfo()
-                    .setMessage("Получено обновление.")
+                    .setMessage("Получено сообщение от пользователя.")
                     .addKeyValue("event", "update_received")
-                    .addKeyValue("id", update.updateId())
+                    .addKeyValue("update_id", update.updateId())
+                    .addKeyValue("chat_id", update.message().chat().id())
                     .log();
 
             dialogueService.processUpdate(update);
 
             log.atInfo()
-                    .setMessage("Обновление обработано.")
+                    .setMessage("Сообщение обработано")
                     .addKeyValue("event", "command_processed")
+                    .addKeyValue("update_id", update.updateId())
                     .addKeyValue("chat_id", update.message().chat().id())
                     .addKeyValue("text", update.message().text())
                     .log();

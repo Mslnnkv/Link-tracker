@@ -9,6 +9,7 @@ import backend.academy.linktracker.bot.exceptions.ChatAlreadyExistsClientExcepti
 import backend.academy.linktracker.bot.exceptions.ClientException;
 import backend.academy.linktracker.bot.exceptions.ServerException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -16,6 +17,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class HttpScrapperClient implements ScrapperClient {
@@ -127,10 +129,25 @@ public class HttpScrapperClient implements ScrapperClient {
         HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
 
         if (status.is4xxClientError()) {
+            log.atWarn()
+                    .setMessage("Scrapper вернул клиентскую ошибку.")
+                    .addKeyValue("event", "scrapper_client_error")
+                    .addKeyValue("status", status.value())
+                    .addKeyValue("exception_name", name)
+                    .addKeyValue("description", description)
+                    .log();
+
             return new ClientException(exceptionMessage, description, status, name);
         }
 
         if (status.is5xxServerError()) {
+            log.atError()
+                    .setMessage("Scrapper вернул серверную ошибку.")
+                    .addKeyValue("event", "scrapper_server_error")
+                    .addKeyValue("status", status.value())
+                    .addKeyValue("exception_name", name)
+                    .addKeyValue("description", description)
+                    .log();
             return new ServerException(exceptionMessage, description, status);
         }
 

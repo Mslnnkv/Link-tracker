@@ -23,26 +23,22 @@ public class LinkUpdaterService {
         List<TrackedLink> trackedLinks = trackedLinkRepository.findAll();
 
         for (TrackedLink trackedLink : trackedLinks) {
-            try {
-                Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
+            Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
 
-                if (trackedLink.getLastUpdated() == null) {
-                    trackedLink.setLastUpdated(actualLastUpdated);
-                    continue;
-                }
+            if (trackedLink.getLastUpdated() == null) {
+                trackedLink.setLastUpdated(actualLastUpdated);
+                continue;
+            }
 
-                if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
+            if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
 
-                    trackedLink.setLastUpdated(actualLastUpdated);
+                trackedLink.setLastUpdated(actualLastUpdated);
 
-                    botClient.sendUpdate(new LinkUpdate(
-                            trackedLink.getId(),
-                            trackedLink.getUrl(),
-                            "Обнаружено обновление",
-                            trackedLink.getTgChatIds()));
-                }
-            } catch (Exception e) {
-                //TODO логгер
+                botClient.sendUpdate(new LinkUpdate(
+                        trackedLink.getId(),
+                        trackedLink.getUrl(),
+                        "Обнаружено обновление",
+                        trackedLink.getTgChatIds()));
             }
         }
     }
