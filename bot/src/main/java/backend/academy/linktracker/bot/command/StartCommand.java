@@ -5,7 +5,11 @@ import org.springframework.stereotype.Component;
 @Component
 public final class StartCommand extends Command {
 
+    private static final String COMMAND_NAME = "/start";
+    private static final String DESCRIPTION = "/start";
+    private static final String MESSAGE = "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.";
+
     public StartCommand() {
-        super("/start", "Запустить бота", "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
+        super(COMMAND_NAME, DESCRIPTION, MESSAGE);
     }
 }

@@ -1,6 +1,7 @@
 package backend.academy.linktracker.bot;
 
 import backend.academy.linktracker.bot.command.BotCommandsRegistrar;
+import backend.academy.linktracker.bot.update.UpdateListener;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;

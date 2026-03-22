@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import backend.academy.linktracker.bot.MessageSender;
-import backend.academy.linktracker.bot.dto.LinkUpdate;
+import backend.academy.linktracker.bot.dto.event.LinkUpdate;
+import backend.academy.linktracker.bot.sender.MessageSender;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

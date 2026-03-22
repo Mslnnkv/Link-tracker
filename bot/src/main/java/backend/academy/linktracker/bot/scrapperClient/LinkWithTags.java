@@ -9,6 +9,7 @@ import lombok.Setter;
 @Getter
 @AllArgsConstructor
 public class LinkWithTags {
+
     private String link;
     private List<String> tags;
 }

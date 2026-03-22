@@ -1,13 +1,13 @@
 package backend.academy.linktracker.scrapper.service;
 
-import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
-import backend.academy.linktracker.scrapper.dto.LinkResponse;
-import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
+import backend.academy.linktracker.scrapper.dto.request.AddLinkRequest;
+import backend.academy.linktracker.scrapper.dto.response.LinkResponse;
+import backend.academy.linktracker.scrapper.dto.response.ListLinksResponse;
 import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException;
 import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
-import backend.academy.linktracker.scrapper.repository.MyRepository;
+import backend.academy.linktracker.scrapper.repository.InMemoryLinkRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
 import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
 import java.util.ArrayList;
@@ -19,53 +19,52 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class LinkService {
 
-    private final MyRepository myRepository;
+    private final InMemoryLinkRepository inMemoryLinkRepository;
     private final TrackedLinkRepository trackedLinkRepository;
 
     public void addChat(long id) {
-        if (myRepository.chatExists(id)) {
+        if (inMemoryLinkRepository.chatExists(id)) {
             throw new ChatAlreadyExistException();
         }
-        myRepository.addChat(id);
+        inMemoryLinkRepository.addChat(id);
     }
 
     public void removeChat(long id) {
-        if (!myRepository.chatExists(id)) {
+        if (!inMemoryLinkRepository.chatExists(id)) {
             throw new ChatNotExistException();
         }
-        myRepository.removeChat(id);
+        inMemoryLinkRepository.removeChat(id);
     }
 
     public ListLinksResponse getLinks(long chatId) {
-        if (!myRepository.chatExists(chatId)) {
+        if (!inMemoryLinkRepository.chatExists(chatId)) {
             throw new ChatNotExistException();
         }
 
-        List<LinkResponse> list = myRepository.getListLinksByChatId(chatId);
+        List<LinkResponse> list = inMemoryLinkRepository.getListLinksByChatId(chatId);
         return new ListLinksResponse(list, list.size());
     }
 
     public LinkResponse addLink(long chatId, AddLinkRequest request) {
-        if (!myRepository.chatExists(chatId)) {
+        if (!inMemoryLinkRepository.chatExists(chatId)) {
             throw new ChatNotExistException();
         }
 
-        String link = request.getLink();
-        if (myRepository.containsLink(chatId, link)) {
+        String link = request.link();
+        if (inMemoryLinkRepository.containsLink(chatId, link)) {
             throw new LinkAlreadyTrackedException();
         }
 
-        LinkResponse linkResponse = new LinkResponse();
-        linkResponse.setId(myRepository.generateLinkId());
-        linkResponse.setUrl(link);
-        linkResponse.setTags(request.getTags() == null ? new ArrayList<>() : request.getTags());
-        linkResponse.setFilters(request.getFilters() == null ? new ArrayList<>() : request.getFilters());
+        LinkResponse linkResponse = new LinkResponse(
+                inMemoryLinkRepository.generateLinkId(),
+                link,
+                request.tags() == null ? new ArrayList<>() : request.tags());
 
-        myRepository.addLinkByChatId(chatId, linkResponse);
+        inMemoryLinkRepository.addLinkByChatId(chatId, linkResponse);
 
         TrackedLink trackedLink = new TrackedLink();
-        trackedLink.setId(linkResponse.getId());
-        trackedLink.setUrl(linkResponse.getUrl());
+        trackedLink.setId(linkResponse.id());
+        trackedLink.setUrl(linkResponse.url());
         trackedLink.getTgChatIds().add(chatId);
 
         trackedLinkRepository.save(trackedLink);
@@ -74,16 +73,16 @@ public class LinkService {
     }
 
     public LinkResponse removeLink(long chatId, String link) {
-        if (!myRepository.chatExists(chatId)) {
+        if (!inMemoryLinkRepository.chatExists(chatId)) {
             throw new ChatNotExistException();
         }
 
-        LinkResponse foundLink = myRepository.findLink(chatId, link);
+        LinkResponse foundLink = inMemoryLinkRepository.findLink(chatId, link);
         if (foundLink == null) {
             throw new LinkNotFoundException();
         }
 
-        myRepository.removeLinkByChatId(chatId, link);
+        inMemoryLinkRepository.removeLinkByChatId(chatId, link);
         trackedLinkRepository.deleteByUrlAndChatId(link, chatId);
 
         return foundLink;

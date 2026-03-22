@@ -5,14 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
-import backend.academy.linktracker.scrapper.dto.LinkResponse;
-import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
+import backend.academy.linktracker.scrapper.dto.request.AddLinkRequest;
+import backend.academy.linktracker.scrapper.dto.response.LinkResponse;
+import backend.academy.linktracker.scrapper.dto.response.ListLinksResponse;
 import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException;
 import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
-import backend.academy.linktracker.scrapper.repository.MyRepository;
+import backend.academy.linktracker.scrapper.repository.InMemoryLinkRepository;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,21 +20,21 @@ import org.junit.jupiter.api.Test;
 
 public class LinkServiceTest {
 
-    private MyRepository myRepository;
+    private InMemoryLinkRepository inMemoryLinkRepository;
     private LinkService linkService;
 
     @BeforeEach
     void setUp() {
-        myRepository = new MyRepository();
+        inMemoryLinkRepository = new InMemoryLinkRepository();
         TrackedLinkRepository trackedLinkRepository = new TrackedLinkRepository();
-        linkService = new LinkService(myRepository, trackedLinkRepository);
+        linkService = new LinkService(inMemoryLinkRepository, trackedLinkRepository);
     }
 
     @Test
     void newChatTest() {
         linkService.addChat(1L);
 
-        assertTrue(myRepository.chatExists(1L));
+        assertTrue(inMemoryLinkRepository.chatExists(1L));
     }
 
     @Test
@@ -50,7 +50,7 @@ public class LinkServiceTest {
 
         linkService.removeChat(1L);
 
-        assertFalse(myRepository.chatExists(1L));
+        assertFalse(inMemoryLinkRepository.chatExists(1L));
     }
 
     @Test
@@ -59,8 +59,8 @@ public class LinkServiceTest {
 
         ListLinksResponse response = linkService.getLinks(1L);
 
-        assertEquals(0, response.getSize());
-        assertTrue(response.getLinks().isEmpty());
+        assertEquals(0, response.size());
+        assertTrue(response.links().isEmpty());
     }
 
     @Test

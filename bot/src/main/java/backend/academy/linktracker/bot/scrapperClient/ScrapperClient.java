@@ -1,7 +1,7 @@
 package backend.academy.linktracker.bot.scrapperClient;
 
-import backend.academy.linktracker.bot.dto.LinkResponse;
-import backend.academy.linktracker.bot.dto.ListLinksResponse;
+import backend.academy.linktracker.bot.dto.response.LinkResponse;
+import backend.academy.linktracker.bot.dto.response.ListLinksResponse;
 
 public interface ScrapperClient {
 

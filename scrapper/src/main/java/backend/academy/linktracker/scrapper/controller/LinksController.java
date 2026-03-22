@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.controller;
 
-import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
-import backend.academy.linktracker.scrapper.dto.LinkResponse;
-import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
-import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.dto.request.AddLinkRequest;
+import backend.academy.linktracker.scrapper.dto.request.RemoveLinkRequest;
+import backend.academy.linktracker.scrapper.dto.response.LinkResponse;
+import backend.academy.linktracker.scrapper.dto.response.ListLinksResponse;
 import backend.academy.linktracker.scrapper.service.LinkService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,6 +31,6 @@ public class LinksController {
     @DeleteMapping("/links")
     public LinkResponse removeLink(
             @RequestHeader("Tg-Chat-Id") long chatId, @RequestBody RemoveLinkRequest removeLinkRequest) {
-        return linkService.removeLink(chatId, removeLinkRequest.getLink());
+        return linkService.removeLink(chatId, removeLinkRequest.link());
     }
 }

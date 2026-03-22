@@ -1,10 +1,10 @@
 package backend.academy.linktracker.bot.scrapperClient;
 
-import backend.academy.linktracker.bot.dto.AddLinkRequest;
-import backend.academy.linktracker.bot.dto.ApiErrorResponse;
-import backend.academy.linktracker.bot.dto.LinkResponse;
-import backend.academy.linktracker.bot.dto.ListLinksResponse;
-import backend.academy.linktracker.bot.dto.RemoveLinkRequest;
+import backend.academy.linktracker.bot.dto.request.AddLinkRequest;
+import backend.academy.linktracker.bot.dto.request.RemoveLinkRequest;
+import backend.academy.linktracker.bot.dto.response.ApiErrorResponse;
+import backend.academy.linktracker.bot.dto.response.LinkResponse;
+import backend.academy.linktracker.bot.dto.response.ListLinksResponse;
 import backend.academy.linktracker.bot.exceptions.ChatAlreadyExistsClientException;
 import backend.academy.linktracker.bot.exceptions.ClientException;
 import backend.academy.linktracker.bot.exceptions.ServerException;
@@ -69,9 +69,7 @@ public class HttpScrapperClient implements ScrapperClient {
 
     @Override
     public LinkResponse addLink(Long chatId, LinkWithTags linkWithTags) {
-        AddLinkRequest addLinkRequest = new AddLinkRequest();
-        addLinkRequest.setLink(linkWithTags.getLink());
-        addLinkRequest.setTags(linkWithTags.getTags());
+        AddLinkRequest addLinkRequest = new AddLinkRequest(linkWithTags.getLink(), linkWithTags.getTags());
 
         try {
             LinkResponse response = restClient
@@ -94,8 +92,7 @@ public class HttpScrapperClient implements ScrapperClient {
 
     @Override
     public LinkResponse removeLink(Long chatId, String link) {
-        RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest();
-        removeLinkRequest.setLink(link);
+        RemoveLinkRequest removeLinkRequest = new RemoveLinkRequest(link);
 
         RestClient.RequestBodySpec request =
                 restClient.method(HttpMethod.DELETE).uri(LINK_ENDPOINT);
@@ -118,14 +115,14 @@ public class HttpScrapperClient implements ScrapperClient {
         ApiErrorResponse error = readErrorResponse(e);
 
         String exceptionMessage =
-                error != null && error.getExceptionMessage() != null ? error.getExceptionMessage() : e.getMessage();
+                error != null && error.exceptionMessage() != null ? error.exceptionMessage() : e.getMessage();
 
-        String description = error != null && error.getDescription() != null
-                ? error.getDescription()
+        String description = error != null && error.description() != null
+                ? error.description()
                 : "HTTP error while calling scrapper";
 
         String name = null;
-        if (error != null && error.getExceptionName() != null) name = error.getExceptionName();
+        if (error != null && error.exceptionName() != null) name = error.exceptionName();
         HttpStatus status = HttpStatus.valueOf(e.getStatusCode().value());
 
         if (status.is4xxClientError()) {

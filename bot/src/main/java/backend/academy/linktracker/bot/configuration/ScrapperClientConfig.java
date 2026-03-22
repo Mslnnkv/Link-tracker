@@ -1,5 +1,6 @@
 package backend.academy.linktracker.bot.configuration;
 
+import backend.academy.linktracker.bot.properties.ScrapperProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
@@ -8,7 +9,7 @@ import org.springframework.web.client.RestClient;
 public class ScrapperClientConfig {
 
     @Bean
-    public RestClient restClient() {
-        return RestClient.builder().baseUrl("http://localhost:8081").build();
+    public RestClient restClient(ScrapperProperties properties) {
+        return RestClient.builder().baseUrl(properties.getBaseUrl()).build();
     }
 }

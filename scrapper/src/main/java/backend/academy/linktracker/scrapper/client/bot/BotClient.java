@@ -1,6 +1,6 @@
 package backend.academy.linktracker.scrapper.client.bot;
 
-import backend.academy.linktracker.scrapper.dto.LinkUpdate;
+import backend.academy.linktracker.scrapper.dto.event.LinkUpdate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
