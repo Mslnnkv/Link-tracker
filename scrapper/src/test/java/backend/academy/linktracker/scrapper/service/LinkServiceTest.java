@@ -67,22 +67,17 @@ public class LinkServiceTest {
     void addLinkToCorrectChat() {
         linkService.addChat(1L);
 
-        AddLinkRequest request = new AddLinkRequest();
-        request.setLink("https://github.com/user/repo");
-        request.setTags(List.of("work", "java"));
-        request.setFilters(List.of("filter1"));
+        AddLinkRequest request = new AddLinkRequest("https://github.com/user/repo", List.of("work", "java"));
 
         LinkResponse response = linkService.addLink(1L, request);
 
-        assertEquals("https://github.com/user/repo", response.getUrl());
-        assertEquals(List.of("work", "java"), response.getTags());
-        assertEquals(List.of("filter1"), response.getFilters());
+        assertEquals("https://github.com/user/repo", response.url());
+        assertEquals(List.of("work", "java"), response.tags());
     }
 
     @Test
     void addLinkToInvalidChat() {
-        AddLinkRequest request = new AddLinkRequest();
-        request.setLink("https://github.com/user/repo");
+        AddLinkRequest request = new AddLinkRequest("https://github.com/user/repo", List.of("work"));
 
         assertThrows(ChatNotExistException.class, () -> linkService.addLink(1L, request));
     }
@@ -91,8 +86,7 @@ public class LinkServiceTest {
     void addAlreadyTrackedLink() {
         linkService.addChat(1L);
 
-        AddLinkRequest request = new AddLinkRequest();
-        request.setLink("https://github.com/user/repo");
+        AddLinkRequest request = new AddLinkRequest("https://github.com/user/repo", List.of("work"));
 
         linkService.addLink(1L, request);
 
@@ -103,14 +97,13 @@ public class LinkServiceTest {
     void deleteExistingLink() {
         linkService.addChat(1L);
 
-        AddLinkRequest request = new AddLinkRequest();
-        request.setLink("https://github.com/user/repo");
+        AddLinkRequest request = new AddLinkRequest("https://github.com/user/repo", List.of("work"));
 
         linkService.addLink(1L, request);
 
         LinkResponse removed = linkService.removeLink(1L, "https://github.com/user/repo");
 
-        assertEquals("https://github.com/user/repo", removed.getUrl());
+        assertEquals("https://github.com/user/repo", removed.url());
     }
 
     @Test
