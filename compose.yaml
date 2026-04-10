@@ -22,7 +22,7 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ./migrations:/liquibase/changelog
+      - ./scrapper/migrations:/liquibase/changelog
     command:
       - --search-path=/liquibase/changelog
       - --changelog-file=master.yaml

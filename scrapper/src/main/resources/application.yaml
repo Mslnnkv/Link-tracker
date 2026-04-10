@@ -11,7 +11,7 @@ spring:
     driver-class-name: org.postgresql.Driver
   liquibase:
     enabled: ${SCRAPPER_LIQUIBASE_ENABLED:false}
-    change-log: ${SCRAPPER_LIQUIBASE_CHANGE_LOG:file:./migrations/master.yaml}
+    change-log: ${SCRAPPER_LIQUIBASE_CHANGE_LOG:file:./scrapper/migrations/master.yaml}
   jpa:
     hibernate:
       ddl-auto: validate

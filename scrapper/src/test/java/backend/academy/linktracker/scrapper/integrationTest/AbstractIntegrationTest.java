@@ -1,6 +1,5 @@
 package backend.academy.linktracker.scrapper.integrationTest;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -27,7 +26,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 abstract class AbstractIntegrationTest {
 
     private static final String CHANGELOG_FILE = "master.yaml";
-    private static final Path CHANGELOG_DIR = Path.of("C:\\Users\\AnnaM\\2sem\\link-tracker\\migrations");
+    private static final Path CHANGELOG_DIR = Path.of("migrations");
     protected static final PostgreSQLContainer<?> POSTGRES;
 
     static {
