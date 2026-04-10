@@ -23,22 +23,33 @@ public class LinkUpdaterService {
         List<TrackedLink> trackedLinks = trackedLinkRepository.findAll();
 
         for (TrackedLink trackedLink : trackedLinks) {
-            Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
+            try {
+                Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
+                Instant checkedAt = Instant.now();
 
-            if (trackedLink.getLastUpdated() == null) {
-                trackedLink.setLastUpdated(actualLastUpdated);
-                continue;
-            }
+                if (trackedLink.getLastUpdated() == null) {
+                    trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, actualLastUpdated);
+                    continue;
+                }
 
-            if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
+                if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
+                    trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, actualLastUpdated);
 
-                trackedLink.setLastUpdated(actualLastUpdated);
+                    log.atInfo()
+                            .setMessage("Link update detected.")
+                            .addKeyValue("event", "link_update_detected")
+                            .addKeyValue("link_id", trackedLink.getId())
+                            .addKeyValue("url", trackedLink.getUrl())
+                            .log();
 
-                botClient.sendUpdate(new LinkUpdate(
-                        trackedLink.getId(),
-                        trackedLink.getUrl(),
-                        "Обнаружено обновление",
-                        trackedLink.getTgChatIds()));
+                    botClient.sendUpdate(new LinkUpdate(
+                            trackedLink.getId(), trackedLink.getUrl(), "Update detected", trackedLink.getTgChatIds()));
+                    continue;
+                }
+
+                trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, trackedLink.getLastUpdated());
+            } catch (Exception e) {
+                log.atError().addKeyValue("exception", e.getMessage()).log();
             }
         }
     }

@@ -4,10 +4,23 @@ server:
 spring:
   application:
     name: scrapper
+  datasource:
+    url: ${SCRAPPER_DB_URL:jdbc:postgresql://localhost:5432/link_tracker}
+    username: ${SCRAPPER_DB_USERNAME:postgres}
+    password: ${SCRAPPER_DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: ${SCRAPPER_LIQUIBASE_ENABLED:false}
+    change-log: ${SCRAPPER_LIQUIBASE_CHANGE_LOG:file:./migrations/master.yaml}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
 
 app:
+  access-type: ${ACCESS_TYPE:SQL}
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
+    access-token: ${STACKOVERFLOW_ACCESS_KEY:} # Use env variable. DO NOT KEEP TOKEN HERE
   github:
-    token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${GITHUB_TOKEN:} # Use env variable. DO NOT KEEP TOKEN HERE

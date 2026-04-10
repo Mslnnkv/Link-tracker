@@ -130,6 +130,7 @@ public class HttpScrapperClient implements ScrapperClient {
                     .setMessage("Scrapper вернул клиентскую ошибку.")
                     .addKeyValue("event", "scrapper_client_error")
                     .addKeyValue("status", status.value())
+                    .addKeyValue("exception", exceptionMessage)
                     .addKeyValue("exception_name", name)
                     .addKeyValue("description", description)
                     .log();
@@ -142,6 +143,7 @@ public class HttpScrapperClient implements ScrapperClient {
                     .setMessage("Scrapper вернул серверную ошибку.")
                     .addKeyValue("event", "scrapper_server_error")
                     .addKeyValue("status", status.value())
+                    .addKeyValue("exception", exceptionMessage)
                     .addKeyValue("exception_name", name)
                     .addKeyValue("description", description)
                     .log();
@@ -155,6 +157,7 @@ public class HttpScrapperClient implements ScrapperClient {
         try {
             return e.getResponseBodyAs(ApiErrorResponse.class);
         } catch (Exception ex) {
+            log.atError().addKeyValue("exception", ex.getMessage()).log();
             return null;
         }
     }

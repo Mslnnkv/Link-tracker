@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ScrapperLinkService {
@@ -20,14 +22,31 @@ public class ScrapperLinkService {
 
     public void registerChat(Long chatId) {
         scrapperClient.registerChat(chatId);
+        log.atInfo()
+                .setMessage("Chat registered.")
+                .addKeyValue("event", "chat_registered")
+                .addKeyValue("chat_id", chatId)
+                .log();
     }
 
     public void addLink(Long chatId, String link, List<String> tags) {
         scrapperClient.addLink(chatId, new LinkWithTags(link, tags));
+        log.atInfo()
+                .setMessage("Link tracking started.")
+                .addKeyValue("event", "link_tracking_started")
+                .addKeyValue("chat_id", chatId)
+                .addKeyValue("link", link)
+                .log();
     }
 
     public void removeLink(Long chatId, String link) {
         scrapperClient.removeLink(chatId, link);
+        log.atInfo()
+                .setMessage("Link tracking stopped.")
+                .addKeyValue("event", "link_tracking_stopped")
+                .addKeyValue("chat_id", chatId)
+                .addKeyValue("link", link)
+                .log();
     }
 
     public boolean isTracked(Long chatId, String message) {
@@ -51,6 +70,7 @@ public class ScrapperLinkService {
         } catch (ClientException e) {
             return false;
         } catch (ServerException e) {
+            log.atError().addKeyValue("exception", e.getMessage()).log();
             return false;
         }
     }
@@ -80,6 +100,7 @@ public class ScrapperLinkService {
         } catch (ClientException e) {
             return List.of();
         } catch (ServerException e) {
+            log.atError().addKeyValue("exception", e.getMessage()).log();
             return List.of();
         }
     }

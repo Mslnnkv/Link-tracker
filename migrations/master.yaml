@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - include:
+      file: scripts/1.0-create-chats-table.sql
+      relativeToChangelogFile: true
+  - include:
+      file: scripts/1.1-create-links-table.sql
+      relativeToChangelogFile: true
+  - include:
+      file: scripts/1.2-create-chats-links-table.sql
+      relativeToChangelogFile: true
+  - include:
+      file: scripts/1.3-create-chat-link-tags-table.sql
+      relativeToChangelogFile: true

@@ -76,6 +76,7 @@ public class DialogueService {
                             .addKeyValue("event", "scrapper_server_error")
                             .addKeyValue("chat_id", chatId)
                             .addKeyValue("status", e.getStatus())
+                            .addKeyValue("exception", e.getMessage())
                             .addKeyValue("error_message", e.getMessage())
                             .log();
 
@@ -94,6 +95,7 @@ public class DialogueService {
                     } catch (ClientException e) {
                         messageSender.sendAnswer(chatId, scrapperErrorResolver.resolveRemoveLinkClientException(e));
                     } catch (ServerException e) {
+                        log.atError().addKeyValue("exception", e.getMessage()).log();
                         messageSender.sendAnswer(chatId, scrapperErrorResolver.resolveServerException());
                     }
                 } else {

@@ -7,9 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.stereotype.Repository;
 
-@Repository
 public class InMemoryLinkRepository {
 
     private final Set<Long> chats = new HashSet<>();
