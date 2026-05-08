@@ -1,5 +1,7 @@
 package backend.academy.linktracker.scrapper.config;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -29,7 +31,12 @@ public class ScrapperConfig {
     }
 
     @Bean
-    public RestClient botRestClient() {
-        return RestClient.builder().baseUrl("http://localhost:8080").build();
+    public RestClient botRestClient(ApplicationConfig applicationConfig) {
+        return RestClient.builder().baseUrl(applicationConfig.bot().baseUrl()).build();
+    }
+
+    @Bean(destroyMethod = "shutdown")
+    public ExecutorService scrapperExecutor(ApplicationConfig applicationConfig) {
+        return Executors.newFixedThreadPool(applicationConfig.scheduler().threads());
     }
 }

@@ -12,4 +12,6 @@ public interface ChatLinkJpaRepository extends JpaRepository<ChatLinkEntity, Lon
     Optional<ChatLinkEntity> findByChatChatIdAndLinkUrl(long chatId, String url);
 
     boolean existsByChatChatIdAndLinkUrl(long chatId, String url);
+
+    List<ChatLinkEntity> findAllByLinkIdIn(List<Long> linkIds);
 }

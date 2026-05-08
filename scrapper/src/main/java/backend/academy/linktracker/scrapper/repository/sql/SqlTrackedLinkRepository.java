@@ -64,4 +64,48 @@ public class SqlTrackedLinkRepository implements TrackedLinkRepository {
                 lastUpdatedAt == null ? null : Timestamp.from(lastUpdatedAt),
                 linkId);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrackedLink> findBatchForUpdate(Instant checkedBefore, int limit) {
+        Map<Long, TrackedLink> trackedLinks = new LinkedHashMap<>();
+
+        jdbcTemplate.query(
+                """
+            SELECT l.id, l.url, l.last_updated_at, c.chat_id
+            FROM (
+                SELECT id, url, last_updated_at
+                FROM links
+                WHERE checked_at <= ?
+                ORDER BY checked_at, id
+                LIMIT ?
+            ) l
+            JOIN chats_links cl ON cl.link_id = l.id
+            JOIN chats c ON c.id = cl.chat_id
+            ORDER BY l.id, c.chat_id
+            """,
+                rs -> {
+                    long id = rs.getLong("id");
+                    TrackedLink trackedLink = trackedLinks.get(id);
+
+                    if (trackedLink == null) {
+                        trackedLink = new TrackedLink();
+                        trackedLink.setId(id);
+                        trackedLink.setUrl(rs.getString("url"));
+
+                        Timestamp lastUpdated = rs.getTimestamp("last_updated_at");
+                        if (lastUpdated != null) {
+                            trackedLink.setLastUpdated(lastUpdated.toInstant());
+                        }
+
+                        trackedLinks.put(id, trackedLink);
+                    }
+
+                    trackedLink.getTgChatIds().add(rs.getLong("chat_id"));
+                },
+                Timestamp.from(checkedBefore),
+                limit);
+
+        return new ArrayList<>(trackedLinks.values());
+    }
 }

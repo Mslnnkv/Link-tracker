@@ -55,4 +55,29 @@ public class OrmTrackedLinkRepository implements TrackedLinkRepository {
             link.setLastUpdatedAt(lastUpdatedAt);
         });
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrackedLink> findBatchForUpdate(Instant checkedBefore, int limit) {
+        List<LinkEntity> links = linkJpaRepository.findBatchForUpdate(checkedBefore, limit);
+        List<Long> linkIds = links.stream().map(LinkEntity::getId).toList();
+
+        Map<Long, TrackedLink> trackedLinks = new LinkedHashMap<>();
+        for (LinkEntity link : links) {
+            TrackedLink trackedLink = new TrackedLink();
+            trackedLink.setId(link.getId());
+            trackedLink.setUrl(link.getUrl());
+            trackedLink.setLastUpdated(link.getLastUpdatedAt());
+            trackedLinks.put(link.getId(), trackedLink);
+        }
+
+        for (ChatLinkEntity chatLink : chatLinkJpaRepository.findAllByLinkIdIn(linkIds)) {
+            trackedLinks
+                    .get(chatLink.getLink().getId())
+                    .getTgChatIds()
+                    .add(chatLink.getChat().getChatId());
+        }
+
+        return new ArrayList<>(trackedLinks.values());
+    }
 }
