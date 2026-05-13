@@ -1,11 +1,16 @@
 package backend.academy.linktracker.scrapper.service;
 
-import backend.academy.linktracker.scrapper.client.bot.BotClient;
+import backend.academy.linktracker.scrapper.config.ApplicationConfig;
 import backend.academy.linktracker.scrapper.dto.event.LinkUpdate;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
 import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
+import backend.academy.linktracker.scrapper.service.notification.UpdateNotificationSender;
+import backend.academy.linktracker.scrapper.service.update.LinkChange;
+import backend.academy.linktracker.scrapper.service.update.LinkCheckResult;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,40 +22,87 @@ public class LinkUpdaterService {
 
     private final TrackedLinkRepository trackedLinkRepository;
     private final LinkCheckerService linkCheckerService;
-    private final BotClient botClient;
+    private final UpdateNotificationSender notificationSender;
+    private final ApplicationConfig applicationConfig;
+    private final ExecutorService scrapperExecutor;
 
     public void checkUpdates() {
-        List<TrackedLink> trackedLinks = trackedLinkRepository.findAll();
+        Instant checkedBefore = Instant.now().minus(applicationConfig.scheduler().checkDelay());
+        int batchSize = applicationConfig.scheduler().batchSize();
 
-        for (TrackedLink trackedLink : trackedLinks) {
-            try {
-                Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
-                Instant checkedAt = Instant.now();
-
-                if (trackedLink.getLastUpdated() == null) {
-                    trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, actualLastUpdated);
-                    continue;
-                }
-
-                if (actualLastUpdated.isAfter(trackedLink.getLastUpdated())) {
-                    trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, actualLastUpdated);
-
-                    log.atInfo()
-                            .setMessage("Link update detected.")
-                            .addKeyValue("event", "link_update_detected")
-                            .addKeyValue("link_id", trackedLink.getId())
-                            .addKeyValue("url", trackedLink.getUrl())
-                            .log();
-
-                    botClient.sendUpdate(new LinkUpdate(
-                            trackedLink.getId(), trackedLink.getUrl(), "Update detected", trackedLink.getTgChatIds()));
-                    continue;
-                }
-
-                trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, trackedLink.getLastUpdated());
-            } catch (Exception e) {
-                log.atError().addKeyValue("exception", e.getMessage()).log();
+        while (true) {
+            List<TrackedLink> batch = trackedLinkRepository.findBatchForUpdate(checkedBefore, batchSize);
+            if (batch.isEmpty()) {
+                return;
             }
+
+            List<CompletableFuture<Void>> futures = batch.stream()
+                .map(link -> CompletableFuture.runAsync(() -> processLink(link), scrapperExecutor))
+                .toList();
+
+            futures.forEach(CompletableFuture::join);
         }
+    }
+
+    private void processLink(TrackedLink trackedLink) {
+        Instant checkedAt = Instant.now();
+
+        try {
+            if (trackedLink.getLastUpdated() == null) {
+                Instant actualLastUpdated = linkCheckerService.getLastUpdated(trackedLink.getUrl());
+                trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, actualLastUpdated);
+                return;
+            }
+
+            LinkCheckResult result = linkCheckerService.checkUpdates(trackedLink.getUrl(), trackedLink.getLastUpdated());
+            Instant newLastUpdated = result.actualLastUpdated().isAfter(trackedLink.getLastUpdated())
+                ? result.actualLastUpdated()
+                : trackedLink.getLastUpdated();
+
+            trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, newLastUpdated);
+
+            for (LinkChange change : result.changes()) {
+                notificationSender.sendUpdate(new LinkUpdate(
+                    trackedLink.getId(),
+                    trackedLink.getUrl(),
+                    formatMessage(trackedLink.getUrl(), change),
+                    trackedLink.getTgChatIds()));
+            }
+        } catch (Exception e) {
+            trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, trackedLink.getLastUpdated());
+
+            notificationSender.sendUpdate(new LinkUpdate(
+                trackedLink.getId(),
+                trackedLink.getUrl(),
+                "Не удалось проверить ссылку: " + trackedLink.getUrl() + "\nПричина: " + e.getMessage(),
+                trackedLink.getTgChatIds()));
+
+            log.atError()
+                .setMessage("Link processing failed.")
+                .addKeyValue("link_id", trackedLink.getId())
+                .addKeyValue("url", trackedLink.getUrl())
+                .addKeyValue("exception", e.getMessage())
+                .log();
+        }
+    }
+
+    private String formatMessage(String url, LinkChange change) {
+        return """
+                Обновление по ссылке: %s
+
+                Тип: %s
+                Тема: %s
+                Пользователь: %s
+                Создано: %s
+
+                Превью:
+                %s
+                """.formatted(
+            url,
+            change.source(),
+            change.title(),
+            change.username(),
+            change.createdAt(),
+            change.preview());
     }
 }

@@ -13,8 +13,10 @@ public class LinkUpdateScheduler {
 
     private final LinkUpdaterService linkUpdaterService;
 
-    @Scheduled(fixedDelayString = "60000")
+    @Scheduled(fixedDelayString = "${app.scheduler.interval-ms:60000}")
     public void checkUpdates() {
         linkUpdaterService.checkUpdates();
     }
+
+
 }
