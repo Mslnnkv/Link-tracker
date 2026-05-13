@@ -17,7 +17,7 @@ public class BotUpdatesController {
     @PostMapping("/updates")
     public ResponseEntity<Void> handleUpdate(@RequestBody LinkUpdate update) {
         for (Long chatId : update.tgChatIds()) {
-            messageSender.sendAnswer(chatId, "По ссылке есть обновление: " + update.url());
+            messageSender.sendAnswer(chatId, update.description());
         }
         return ResponseEntity.ok().build();
     }
