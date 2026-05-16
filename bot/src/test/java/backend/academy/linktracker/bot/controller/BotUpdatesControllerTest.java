@@ -30,7 +30,7 @@ public class BotUpdatesControllerTest {
         ResponseEntity<Void> response = controller.handleUpdate(update);
 
         assertEquals(HttpStatusCode.valueOf(200), response.getStatusCode());
-        verify(messageSender).sendAnswer(10L, "По ссылке есть обновление: https://github.com/user/repo");
-        verify(messageSender).sendAnswer(20L, "По ссылке есть обновление: https://github.com/user/repo");
+        verify(messageSender).sendAnswer(10L, "updated");
+        verify(messageSender).sendAnswer(20L, "updated");
     }
 }

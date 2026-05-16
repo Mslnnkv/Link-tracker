@@ -8,6 +8,7 @@ import backend.academy.linktracker.scrapper.ScrapperApplication;
 import backend.academy.linktracker.scrapper.dto.request.AddLinkRequest;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.repository.TrackedLinkRepository;
+import backend.academy.linktracker.scrapper.repository.dto.TrackedLink;
 import backend.academy.linktracker.scrapper.service.LinkService;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -94,5 +95,35 @@ abstract class AbstractLinkServiceIntegrationTest extends AbstractIntegrationTes
 
         assertEquals(checkedAt, persistedCheckedAt.toInstant());
         assertEquals(lastUpdatedAt, persistedLastUpdatedAt.toInstant());
+    }
+
+    @Test
+    void findBatchForUpdateReturnsLimitedOldLinksWithChatIds() {
+        linkService.addChat(1L);
+        linkService.addChat(2L);
+        linkService.addChat(3L);
+
+        long firstLinkId = linkService
+                .addLink(1L, new AddLinkRequest("https://github.com/user/repo", List.of()))
+                .id();
+        linkService.addLink(2L, new AddLinkRequest("https://github.com/user/repo", List.of()));
+
+        long secondLinkId = linkService
+                .addLink(3L, new AddLinkRequest("https://stackoverflow.com/questions/123/test", List.of()))
+                .id();
+
+        Instant oldCheckedAt = Instant.parse("2024-01-01T10:00:00Z");
+        Instant freshCheckedAt = Instant.parse("2024-01-03T10:00:00Z");
+
+        trackedLinkRepository.updateTimestamps(firstLinkId, oldCheckedAt, Instant.parse("2024-01-01T11:00:00Z"));
+        trackedLinkRepository.updateTimestamps(secondLinkId, freshCheckedAt, Instant.parse("2024-01-03T11:00:00Z"));
+
+        List<TrackedLink> batch = trackedLinkRepository.findBatchForUpdate(Instant.parse("2024-01-02T00:00:00Z"), 1);
+
+        assertEquals(1, batch.size());
+        assertEquals(firstLinkId, batch.getFirst().getId());
+        assertEquals("https://github.com/user/repo", batch.getFirst().getUrl());
+        assertEquals(2, batch.getFirst().getTgChatIds().size());
+        assertTrue(batch.getFirst().getTgChatIds().containsAll(List.of(1L, 2L)));
     }
 }

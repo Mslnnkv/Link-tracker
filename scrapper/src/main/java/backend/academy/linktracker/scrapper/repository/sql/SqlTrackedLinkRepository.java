@@ -11,6 +11,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,40 +20,54 @@ import org.springframework.transaction.annotation.Transactional;
 @ConditionalOnProperty(prefix = "app", name = "access-type", havingValue = "SQL", matchIfMissing = true)
 public class SqlTrackedLinkRepository implements TrackedLinkRepository {
 
+    private static final String FIND_ALL_SQL = """
+            SELECT l.id, l.url, l.last_updated_at, c.chat_id
+            FROM links l
+            JOIN chats_links cl ON cl.link_id = l.id
+            JOIN chats c ON c.id = cl.chat_id
+            ORDER BY l.id, c.chat_id
+            """;
+
+    private static final String FIND_BATCH_FOR_UPDATE_SQL = """
+            SELECT l.id, l.url, l.last_updated_at, c.chat_id
+            FROM (
+                SELECT id, url, last_updated_at
+                FROM links
+                WHERE checked_at <= ?
+                ORDER BY checked_at, id
+                LIMIT ?
+            ) l
+            JOIN chats_links cl ON cl.link_id = l.id
+            JOIN chats c ON c.id = cl.chat_id
+            ORDER BY l.id, c.chat_id
+            """;
+
+    private static final RowMapper<TrackedLinkRow> TRACKED_LINK_ROW_MAPPER = (rs, rowNum) -> {
+        Timestamp lastUpdated = rs.getTimestamp("last_updated_at");
+
+        return new TrackedLinkRow(
+                rs.getLong("id"),
+                rs.getString("url"),
+                lastUpdated == null ? null : lastUpdated.toInstant(),
+                rs.getLong("chat_id"));
+    };
+
     private final JdbcTemplate jdbcTemplate;
 
     @Override
     @Transactional(readOnly = true)
     public List<TrackedLink> findAll() {
-        Map<Long, TrackedLink> trackedLinks = new LinkedHashMap<>();
+        List<TrackedLinkRow> rows = jdbcTemplate.query(FIND_ALL_SQL, TRACKED_LINK_ROW_MAPPER);
+        return toTrackedLinks(rows);
+    }
 
-        jdbcTemplate.query("""
-                SELECT l.id, l.url, l.last_updated_at, c.chat_id
-                FROM links l
-                JOIN chats_links cl ON cl.link_id = l.id
-                JOIN chats c ON c.id = cl.chat_id
-                ORDER BY l.id, c.chat_id
-                """, rs -> {
-            long id = rs.getLong("id");
-            TrackedLink trackedLink = trackedLinks.get(id);
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrackedLink> findBatchForUpdate(Instant checkedBefore, int limit) {
+        List<TrackedLinkRow> rows = jdbcTemplate.query(
+                FIND_BATCH_FOR_UPDATE_SQL, TRACKED_LINK_ROW_MAPPER, Timestamp.from(checkedBefore), limit);
 
-            if (trackedLink == null) {
-                trackedLink = new TrackedLink();
-                trackedLink.setId(id);
-                trackedLink.setUrl(rs.getString("url"));
-
-                Timestamp lastUpdated = rs.getTimestamp("last_updated_at");
-                if (lastUpdated != null) {
-                    trackedLink.setLastUpdated(lastUpdated.toInstant());
-                }
-
-                trackedLinks.put(id, trackedLink);
-            }
-
-            trackedLink.getTgChatIds().add(rs.getLong("chat_id"));
-        });
-
-        return new ArrayList<>(trackedLinks.values());
+        return toTrackedLinks(rows);
     }
 
     @Override
@@ -65,47 +80,23 @@ public class SqlTrackedLinkRepository implements TrackedLinkRepository {
                 linkId);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public List<TrackedLink> findBatchForUpdate(Instant checkedBefore, int limit) {
+    private List<TrackedLink> toTrackedLinks(List<TrackedLinkRow> rows) {
         Map<Long, TrackedLink> trackedLinks = new LinkedHashMap<>();
 
-        jdbcTemplate.query(
-                """
-            SELECT l.id, l.url, l.last_updated_at, c.chat_id
-            FROM (
-                SELECT id, url, last_updated_at
-                FROM links
-                WHERE checked_at <= ?
-                ORDER BY checked_at, id
-                LIMIT ?
-            ) l
-            JOIN chats_links cl ON cl.link_id = l.id
-            JOIN chats c ON c.id = cl.chat_id
-            ORDER BY l.id, c.chat_id
-            """,
-                rs -> {
-                    long id = rs.getLong("id");
-                    TrackedLink trackedLink = trackedLinks.get(id);
+        for (TrackedLinkRow row : rows) {
+            TrackedLink trackedLink = trackedLinks.computeIfAbsent(row.id(), ignored -> {
+                TrackedLink link = new TrackedLink();
+                link.setId(row.id());
+                link.setUrl(row.url());
+                link.setLastUpdated(row.lastUpdated());
+                return link;
+            });
 
-                    if (trackedLink == null) {
-                        trackedLink = new TrackedLink();
-                        trackedLink.setId(id);
-                        trackedLink.setUrl(rs.getString("url"));
-
-                        Timestamp lastUpdated = rs.getTimestamp("last_updated_at");
-                        if (lastUpdated != null) {
-                            trackedLink.setLastUpdated(lastUpdated.toInstant());
-                        }
-
-                        trackedLinks.put(id, trackedLink);
-                    }
-
-                    trackedLink.getTgChatIds().add(rs.getLong("chat_id"));
-                },
-                Timestamp.from(checkedBefore),
-                limit);
+            trackedLink.getTgChatIds().add(row.chatId());
+        }
 
         return new ArrayList<>(trackedLinks.values());
     }
+
+    private record TrackedLinkRow(long id, String url, Instant lastUpdated, long chatId) {}
 }

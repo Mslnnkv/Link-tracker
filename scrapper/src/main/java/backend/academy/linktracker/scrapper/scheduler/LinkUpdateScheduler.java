@@ -17,6 +17,4 @@ public class LinkUpdateScheduler {
     public void checkUpdates() {
         linkUpdaterService.checkUpdates();
     }
-
-
 }

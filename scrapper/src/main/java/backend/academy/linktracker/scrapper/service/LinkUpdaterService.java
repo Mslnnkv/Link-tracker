@@ -27,7 +27,8 @@ public class LinkUpdaterService {
     private final ExecutorService scrapperExecutor;
 
     public void checkUpdates() {
-        Instant checkedBefore = Instant.now().minus(applicationConfig.scheduler().checkDelay());
+        Instant checkedBefore =
+                Instant.now().minus(applicationConfig.scheduler().checkDelay());
         int batchSize = applicationConfig.scheduler().batchSize();
 
         while (true) {
@@ -37,8 +38,8 @@ public class LinkUpdaterService {
             }
 
             List<CompletableFuture<Void>> futures = batch.stream()
-                .map(link -> CompletableFuture.runAsync(() -> processLink(link), scrapperExecutor))
-                .toList();
+                    .map(link -> CompletableFuture.runAsync(() -> processLink(link), scrapperExecutor))
+                    .toList();
 
             futures.forEach(CompletableFuture::join);
         }
@@ -54,55 +55,49 @@ public class LinkUpdaterService {
                 return;
             }
 
-            LinkCheckResult result = linkCheckerService.checkUpdates(trackedLink.getUrl(), trackedLink.getLastUpdated());
+            LinkCheckResult result =
+                    linkCheckerService.checkUpdates(trackedLink.getUrl(), trackedLink.getLastUpdated());
             Instant newLastUpdated = result.actualLastUpdated().isAfter(trackedLink.getLastUpdated())
-                ? result.actualLastUpdated()
-                : trackedLink.getLastUpdated();
+                    ? result.actualLastUpdated()
+                    : trackedLink.getLastUpdated();
 
             trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, newLastUpdated);
 
             for (LinkChange change : result.changes()) {
                 notificationSender.sendUpdate(new LinkUpdate(
-                    trackedLink.getId(),
-                    trackedLink.getUrl(),
-                    formatMessage(trackedLink.getUrl(), change),
-                    trackedLink.getTgChatIds()));
+                        trackedLink.getId(),
+                        trackedLink.getUrl(),
+                        formatMessage(trackedLink.getUrl(), change),
+                        trackedLink.getTgChatIds()));
             }
         } catch (Exception e) {
             trackedLinkRepository.updateTimestamps(trackedLink.getId(), checkedAt, trackedLink.getLastUpdated());
 
             notificationSender.sendUpdate(new LinkUpdate(
-                trackedLink.getId(),
-                trackedLink.getUrl(),
-                "Не удалось проверить ссылку: " + trackedLink.getUrl() + "\nПричина: " + e.getMessage(),
-                trackedLink.getTgChatIds()));
+                    trackedLink.getId(),
+                    trackedLink.getUrl(),
+                    "Не удалось проверить ссылку: " + trackedLink.getUrl() + "\nПричина: " + e.getMessage(),
+                    trackedLink.getTgChatIds()));
 
             log.atError()
-                .setMessage("Link processing failed.")
-                .addKeyValue("link_id", trackedLink.getId())
-                .addKeyValue("url", trackedLink.getUrl())
-                .addKeyValue("exception", e.getMessage())
-                .log();
+                    .setMessage("Link processing failed.")
+                    .addKeyValue("link_id", trackedLink.getId())
+                    .addKeyValue("url", trackedLink.getUrl())
+                    .addKeyValue("exception", e.getMessage())
+                    .log();
         }
     }
 
     private String formatMessage(String url, LinkChange change) {
-        return """
-                Обновление по ссылке: %s
-
-                Тип: %s
-                Тема: %s
-                Пользователь: %s
-                Создано: %s
-
-                Превью:
-                %s
-                """.formatted(
-            url,
-            change.source(),
-            change.title(),
-            change.username(),
-            change.createdAt(),
-            change.preview());
+        return ("Обновление по ссылке: %s%n"
+                        + "Тип: %s%n"
+                        + "Тема: %s%n"
+                        + "Пользователь: %s%n"
+                        + "Создано: %s%n"
+                        + "%n"
+                        + "Превью:%n"
+                        + "%s%n")
+                .formatted(
+                        url, change.source(), change.title(), change.username(), change.createdAt(), change.preview());
     }
 }

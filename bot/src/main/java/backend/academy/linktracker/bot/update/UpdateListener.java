@@ -21,9 +21,8 @@ public class UpdateListener {
 
                     return UpdatesListener.CONFIRMED_UPDATES_ALL;
                 },
-            e -> {
-                log.error("Telegram updates listener failed", e);
-            }
-        );
+                e -> {
+                    log.error("Telegram updates listener failed", e);
+                });
     }
 }

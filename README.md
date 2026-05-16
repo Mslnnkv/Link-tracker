@@ -1,56 +1,81 @@
 # LinkTracker
 
-LinkTracker — Telegram-бот, который отслеживает изменения на веб-страницах и уведомляет пользователя.
+LinkTracker — Telegram-бот и сервис Scrapper для отслеживания обновлений в GitHub-репозиториях и вопросах StackOverflow.
 
-## Инструкция по запуску
+Проект состоит из двух основных приложений:
 
-Токен не хранится в репозитории. Используется переменная окружения:
+- `bot` — принимает команды из Telegram и отправляет сообщения пользователям.
+- `scrapper` — хранит отслеживаемые ссылки, по расписанию проверяет внешние API и отправляет обновления в `bot`.
 
-```yaml
-app:
-  telegram:
-    token: ${TELEGRAM_TOKEN}
+## Переменные окружения
+
+Обязательная переменная для `bot`:
+
+```bash
+TELEGRAM_TOKEN=your_telegram_bot_token
 ```
 
-### 1) Укажите TELEGRAM_TOKEN
+Опциональные переменные для `scrapper`:
 
-**PowerShell (Windows):**
-
-```powershell
-$env:TELEGRAM_TOKEN="YOUR_TELEGRAM_BOT_TOKEN"
+```bash
+GITHUB_TOKEN=your_github_token
+STACKOVERFLOW_KEY=your_stackoverflow_key
+STACKOVERFLOW_ACCESS_KEY=your_stackoverflow_access_key
+BOT_BASE_URL=http://localhost:8080
+SCRAPPER_DB_URL=jdbc:postgresql://localhost:5432/link_tracker
+SCRAPPER_DB_USERNAME=postgres
+SCRAPPER_DB_PASSWORD=postgres
+ACCESS_TYPE=SQL
+SCRAPPER_SCHEDULER_INTERVAL_MS=60000
+SCRAPPER_CHECK_DELAY=10m
+SCRAPPER_BATCH_SIZE=100
+SCRAPPER_THREADS=4
 ```
 
-**Через IntelliJ IDEA:**
-`Run | Edit Configurations...` -> `Environment variables` ->
-`TELEGRAM_TOKEN=YOUR_TELEGRAM_BOT_TOKEN`
+`ACCESS_TYPE` может принимать значения `SQL` или `ORM`.
 
-### 2) Соберите bot
+## Запуск
 
-Из корня репозитория:
+Перед запуском приложений нужно поднять PostgreSQL и выполнить миграции:
 
-```powershell
-.\mvnw -pl bot -am clean package
+```bash
+docker compose up -d
 ```
 
-### 3) Запустите bot
+Если нужно пересоздать базу данных с нуля:
 
-Из корня репозитория:
-
-```powershell
-.\mvnw -f .\bot\pom.xml spring-boot:run
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
-После запуска бот начнет получать обновления из Telegram.
+## Запуск из IDE
 
-## Проверка
+Запустите классы:
 
-В Telegram отправьте боту:
+- `backend.academy.linktracker.bot.BotApplication`
+- `backend.academy.linktracker.scrapper.ScrapperApplication`
 
-* `/start` — приветствие
-* `/help` — список команд
-* любая другая команда — сообщение об ошибке
+## Команды бота
 
-## Логи
+- `/start` — зарегистрировать чат
+- `/help` — показать список команд
+- `/track` — начать отслеживание ссылки
+- `/untrack` — прекратить отслеживание ссылки
+- `/list` — показать список отслеживаемых ссылок
+- `/cancel` — отменить текущий диалог
 
-Логи пишутся в файл `bot.log` (настройка: `logging.file.name: bot.log`).
+## Поддерживаемые ссылки
+
+GitHub-репозиторий:
+
+```text
+https://github.com/{owner}/{repo}
+```
+
+Вопрос StackOverflow:
+
+```text
+https://stackoverflow.com/questions/{questionId}/{slug}
+```
 
