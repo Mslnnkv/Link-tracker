@@ -50,16 +50,16 @@ class StackOverflowClientTest {
 
         wireMock.stubFor(get(urlPathEqualTo("/2.3/questions/123/comments"))
                 .willReturn(okJson("""
-                        {
-                          "items": [
-                            {
-                              "owner": { "display_name": "bob" },
-                              "creation_date": %d,
-                              "body": "<p>comment&nbsp;preview</p>"
-                            }
-                          ]
-                        }
-                        """.formatted(commentCreated.getEpochSecond()))));
+                {
+                  "items": [
+                    {
+                      "owner": { "display_name": "bob" },
+                      "creation_date": %d,
+                      "body": "<p>comment preview</p>"
+                    }
+                  ]
+                }
+                """.formatted(commentCreated.getEpochSecond()))));
 
         StackOverflowClient client = client();
 
