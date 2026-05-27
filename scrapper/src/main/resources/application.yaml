@@ -16,6 +16,16 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092,localhost:19093,localhost:19094}
+    producer:
+      acks: all
+      retries: 10
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false
 
 app:
   access-type: ${ACCESS_TYPE:SQL}
@@ -31,3 +41,7 @@ app:
     check-delay: ${SCRAPPER_CHECK_DELAY:10m}
     batch-size: ${SCRAPPER_BATCH_SIZE:100}
     threads: ${SCRAPPER_THREADS:4}
+  notification:
+    transport: ${NOTIFICATION_TRANSPORT:KAFKA}
+  kafka:
+    topic: ${KAFKA_LINK_UPDATES_TOPIC:link-updates}

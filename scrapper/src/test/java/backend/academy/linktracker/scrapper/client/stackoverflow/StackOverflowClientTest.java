@@ -120,6 +120,8 @@ class StackOverflowClientTest {
                 new ApplicationConfig.Stackoverflow("test-key", "test-token"),
                 new ApplicationConfig.Github("test-token"),
                 new ApplicationConfig.Bot("http://localhost:8080"),
-                new ApplicationConfig.Scheduler(60_000L, Duration.ofMinutes(10), 100, 4));
+                new ApplicationConfig.Scheduler(60_000L, Duration.ofMinutes(10), 100, 4),
+                new ApplicationConfig.Notification(ApplicationConfig.NotificationTransport.KAFKA),
+                new ApplicationConfig.Kafka("link-updates"));
     }
 }
