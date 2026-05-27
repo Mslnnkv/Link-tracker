@@ -9,9 +9,9 @@ import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedExcepti
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
 import backend.academy.linktracker.scrapper.service.LinkResolver;
 import backend.academy.linktracker.scrapper.service.LinkService;
+import backend.academy.linktracker.scrapper.service.TagNormalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +63,6 @@ public class SqlLinkService implements LinkService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ListLinksResponse getLinks(long chatId) {
         if (!chatExists(chatId)) {
             throw new ChatNotExistException();
@@ -126,7 +125,7 @@ public class SqlLinkService implements LinkService {
                 internalChatId,
                 linkRecord.id());
 
-        List<String> tags = normalizeTags(request.tags());
+        List<String> tags = TagNormalizer.normalize(request.tags());
         for (String tag : tags) {
             jdbcTemplate.update("INSERT INTO chat_link_tags (chat_link_id, tag) VALUES (?, ?)", chatLinkId, tag);
         }
@@ -270,14 +269,6 @@ public class SqlLinkService implements LinkService {
                     SELECT 1 FROM chats_links cl WHERE cl.link_id = l.id
                 )
                 """);
-    }
-
-    private List<String> normalizeTags(List<String> tags) {
-        if (tags == null || tags.isEmpty()) {
-            return List.of();
-        }
-
-        return new ArrayList<>(new LinkedHashSet<>(tags));
     }
 
     private record LinkRecord(long id, String url) {}

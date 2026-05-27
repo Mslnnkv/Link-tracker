@@ -7,6 +7,8 @@ import backend.academy.linktracker.scrapper.exceptions.ChatAlreadyExistException
 import backend.academy.linktracker.scrapper.exceptions.ChatNotExistException;
 import backend.academy.linktracker.scrapper.exceptions.LinkAlreadyTrackedException;
 import backend.academy.linktracker.scrapper.exceptions.LinkNotFoundException;
+import backend.academy.linktracker.scrapper.repository.orm.OrmLinkQueryRepository;
+import backend.academy.linktracker.scrapper.repository.orm.dto.LinkSubscription;
 import backend.academy.linktracker.scrapper.repository.orm.entity.ChatEntity;
 import backend.academy.linktracker.scrapper.repository.orm.entity.ChatLinkEntity;
 import backend.academy.linktracker.scrapper.repository.orm.entity.ChatLinkTagEntity;
@@ -16,9 +18,8 @@ import backend.academy.linktracker.scrapper.repository.orm.jpa.ChatLinkJpaReposi
 import backend.academy.linktracker.scrapper.repository.orm.jpa.LinkJpaRepository;
 import backend.academy.linktracker.scrapper.service.LinkResolver;
 import backend.academy.linktracker.scrapper.service.LinkService;
+import backend.academy.linktracker.scrapper.service.TagNormalizer;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,8 @@ public class OrmLinkService implements LinkService {
     private final LinkJpaRepository linkJpaRepository;
     private final ChatLinkJpaRepository chatLinkJpaRepository;
     private final LinkResolver linkResolver;
+    private final OrmLinkQueryRepository ormLinkQueryRepository;
+    private final ChatLinkResponseMapper chatLinkResponseMapper;
 
     @Override
     @Transactional
@@ -68,16 +71,12 @@ public class OrmLinkService implements LinkService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ListLinksResponse getLinks(long chatId) {
         if (!chatJpaRepository.existsByChatId(chatId)) {
             throw new ChatNotExistException();
         }
 
-        List<LinkResponse> links = chatLinkJpaRepository.findAllByChatChatId(chatId).stream()
-                .map(chatLink -> new LinkResponse(
-                        chatLink.getLink().getId(), chatLink.getLink().getUrl(), extractTags(chatLink)))
-                .toList();
+        List<LinkResponse> links = chatLinkResponseMapper.toResponses(ormLinkQueryRepository.findByChatId(chatId));
 
         return new ListLinksResponse(links, links.size());
     }
@@ -105,7 +104,7 @@ public class OrmLinkService implements LinkService {
         chatLink.setLink(link);
         chatLink = chatLinkJpaRepository.save(chatLink);
 
-        List<String> tags = normalizeTags(request.tags());
+        List<String> tags = TagNormalizer.normalize(request.tags());
         for (String tag : tags) {
             chatLink.getTags().add(new ChatLinkTagEntity(chatLink, tag));
         }
@@ -128,13 +127,11 @@ public class OrmLinkService implements LinkService {
             throw new ChatNotExistException();
         }
 
-        ChatLinkEntity chatLink =
-                chatLinkJpaRepository.findByChatChatIdAndLinkUrl(chatId, link).orElseThrow(LinkNotFoundException::new);
+        LinkSubscription subscription =
+                ormLinkQueryRepository.findByChatIdAndUrl(chatId, link).orElseThrow(LinkNotFoundException::new);
+        LinkResponse response = chatLinkResponseMapper.toResponse(subscription);
 
-        LinkResponse response =
-                new LinkResponse(chatLink.getLink().getId(), chatLink.getLink().getUrl(), extractTags(chatLink));
-
-        chatLinkJpaRepository.delete(chatLink);
+        chatLinkJpaRepository.deleteById(subscription.chatLinkId());
         chatLinkJpaRepository.flush();
         linkJpaRepository.deleteOrphanLinks();
 
@@ -146,20 +143,5 @@ public class OrmLinkService implements LinkService {
                 .addKeyValue("url", response.url())
                 .log();
         return response;
-    }
-
-    private List<String> extractTags(ChatLinkEntity chatLink) {
-        return chatLink.getTags().stream()
-                .map(ChatLinkTagEntity::getTag)
-                .sorted()
-                .toList();
-    }
-
-    private List<String> normalizeTags(List<String> tags) {
-        if (tags == null || tags.isEmpty()) {
-            return List.of();
-        }
-
-        return new ArrayList<>(new LinkedHashSet<>(tags));
     }
 }
