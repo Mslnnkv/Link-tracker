@@ -1,7 +1,8 @@
-package backend.academy.linktracker.scrapper.service.notification;
+package backend.academy.linktracker.scrapper.service.notification.http;
 
 import backend.academy.linktracker.scrapper.client.bot.BotClient;
 import backend.academy.linktracker.scrapper.dto.event.LinkUpdate;
+import backend.academy.linktracker.scrapper.service.notification.UpdateNotificationSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;

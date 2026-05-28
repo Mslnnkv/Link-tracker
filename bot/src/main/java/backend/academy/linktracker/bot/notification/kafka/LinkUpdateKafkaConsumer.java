@@ -1,7 +1,7 @@
-package backend.academy.linktracker.bot.kafka;
+package backend.academy.linktracker.bot.notification.kafka;
 
 import backend.academy.linktracker.bot.dto.event.LinkUpdate;
-import backend.academy.linktracker.bot.service.LinkUpdateHandler;
+import backend.academy.linktracker.bot.notification.LinkUpdateHandler;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;

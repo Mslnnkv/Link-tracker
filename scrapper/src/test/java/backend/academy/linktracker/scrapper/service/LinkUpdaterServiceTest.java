@@ -141,6 +141,8 @@ class LinkUpdaterServiceTest {
                 new ApplicationConfig.Stackoverflow("test-key", "test-token"),
                 new ApplicationConfig.Github("test-token"),
                 new ApplicationConfig.Bot("http://localhost:8080"),
-                new ApplicationConfig.Scheduler(60_000L, Duration.ZERO, 2, 2));
+                new ApplicationConfig.Scheduler(60_000L, Duration.ZERO, 2, 2),
+                new ApplicationConfig.Notification(ApplicationConfig.NotificationTransport.KAFKA),
+                new ApplicationConfig.Kafka("link-updates"));
     }
 }

@@ -1,7 +1,8 @@
-package backend.academy.linktracker.scrapper.service.notification;
+package backend.academy.linktracker.scrapper.service.notification.kafka;
 
 import backend.academy.linktracker.scrapper.config.ApplicationConfig;
 import backend.academy.linktracker.scrapper.dto.event.LinkUpdate;
+import backend.academy.linktracker.scrapper.service.notification.UpdateNotificationSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

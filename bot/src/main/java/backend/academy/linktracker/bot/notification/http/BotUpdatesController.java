@@ -1,7 +1,7 @@
-package backend.academy.linktracker.bot.controller;
+package backend.academy.linktracker.bot.notification.http;
 
 import backend.academy.linktracker.bot.dto.event.LinkUpdate;
-import backend.academy.linktracker.bot.service.LinkUpdateHandler;
+import backend.academy.linktracker.bot.notification.LinkUpdateHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

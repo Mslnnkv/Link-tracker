@@ -1,4 +1,4 @@
-package backend.academy.linktracker.bot.service;
+package backend.academy.linktracker.bot.notification;
 
 import backend.academy.linktracker.bot.dto.event.LinkUpdate;
 import backend.academy.linktracker.bot.sender.MessageSender;

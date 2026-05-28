@@ -36,7 +36,7 @@ public class BotKafkaConfig {
         DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(
                 kafkaTemplate, (record, exception) -> new TopicPartition(properties.getDlqTopic(), record.partition()));
 
-        long maxRetries = Math.max(properties.getRetryAttempts() - 1L, 0L);
+        long maxRetries = Math.max(properties.getRetryAttempts(), 0L);
         FixedBackOff backOff = new FixedBackOff(properties.getRetryBackoff().toMillis(), maxRetries);
 
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, backOff);
