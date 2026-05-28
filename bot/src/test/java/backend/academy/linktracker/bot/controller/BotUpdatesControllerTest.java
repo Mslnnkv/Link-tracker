@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import backend.academy.linktracker.bot.dto.event.LinkUpdate;
-import backend.academy.linktracker.bot.sender.MessageSender;
+import backend.academy.linktracker.bot.service.LinkUpdateHandler;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,13 +14,13 @@ import org.springframework.http.ResponseEntity;
 
 public class BotUpdatesControllerTest {
 
-    private MessageSender messageSender;
+    private LinkUpdateHandler linkUpdateHandler;
     private BotUpdatesController controller;
 
     @BeforeEach
     void setUp() {
-        messageSender = mock(MessageSender.class);
-        controller = new BotUpdatesController(messageSender);
+        linkUpdateHandler = mock(LinkUpdateHandler.class);
+        controller = new BotUpdatesController(linkUpdateHandler);
     }
 
     @Test
@@ -30,7 +30,6 @@ public class BotUpdatesControllerTest {
         ResponseEntity<Void> response = controller.handleUpdate(update);
 
         assertEquals(HttpStatusCode.valueOf(200), response.getStatusCode());
-        verify(messageSender).sendAnswer(10L, "updated");
-        verify(messageSender).sendAnswer(20L, "updated");
+        verify(linkUpdateHandler).handle(update);
     }
 }
